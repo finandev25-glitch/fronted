@@ -1028,6 +1028,12 @@ function buildRegularizacionImagenUrl(regularizacionId, tipo) {
   );
 }
 
+// Voucher ACTUAL de un depósito (el que tiene hoy), por el mismo endpoint
+// estable que usa el resto del sistema (GET /v1/deposits/{id}/image).
+export function getDepositVoucherUrl(depositId) {
+  return buildVoucherImageUrl(depositId);
+}
+
 export function getRegularizacionImagenAnteriorUrl(regularizacionId) {
   return buildRegularizacionImagenUrl(regularizacionId, "anterior");
 }

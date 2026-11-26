@@ -6,6 +6,7 @@ import {
   financeRegularizeImage,
   getRegularizacionImagenAnteriorUrl,
   getRegularizacionImagenNuevaUrl,
+  getDepositVoucherUrl,
 } from "../features/deposits/api/depositsApi.js";
 import RegularizeImageModal from "../features/deposits/components/RegularizeImageModal.jsx";
 import { useToast } from "./ToastProvider.jsx";
@@ -436,6 +437,22 @@ const RegularizacionesHistorialView = ({ empresas = [] }) => {
                           Nuevo
                         </button>
                       </div>
+                    ) : row.depositoId ? (
+                      // Pendientes (y desmarcados): todavía no hay "nuevo", se
+                      // muestra el voucher que el depósito tiene hoy.
+                      <button
+                        onClick={() =>
+                          setZoomImage({
+                            url: getDepositVoucherUrl(row.depositoId),
+                            isPdf: false, // tipo desconocido: VoucherModal cae a PDF si la imagen no carga
+                          })
+                        }
+                        className="flex items-center gap-1 text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300"
+                        title="Ver voucher actual"
+                      >
+                        <ImageIcon size={11} />
+                        Actual
+                      </button>
                     ) : (
                       <span className="text-xs text-gray-400">-</span>
                     )}

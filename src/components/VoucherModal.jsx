@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { X, Download } from "lucide-react";
 import { useEscapeClose } from "../hooks/useEscapeClose.js";
@@ -6,6 +6,7 @@ import { useEscapeClose } from "../hooks/useEscapeClose.js";
 const VoucherModal = ({ imageUrl, onClose, isPdf: isPdfProp }) => {
   useEscapeClose(onClose);
 
+  const [imgFailed, setImgFailed] = useState(false);
   if (!imageUrl) return null;
 
   const handleDownload = async () => {
@@ -237,11 +238,18 @@ const VoucherModal = ({ imageUrl, onClose, isPdf: isPdfProp }) => {
             </div>
           ) : (
             <div className="flex h-full w-full items-center justify-center overflow-auto">
-              <img
-                src={imageUrl}
-                alt="Voucher de depósito"
-                className="max-h-full max-w-full rounded object-contain"
-              />
+              {imgFailed ? (
+                // No era imagen (p. ej. un PDF servido por una URL sin
+                // extensión): se muestra en un visor embebido.
+                <iframe src={imageUrl} title="Voucher de depósito" className="h-full w-full rounded bg-white" />
+              ) : (
+                <img
+                  src={imageUrl}
+                  alt="Voucher de depósito"
+                  className="max-h-full max-w-full rounded object-contain"
+                  onError={() => setImgFailed(true)}
+                />
+              )}
             </div>
           )}
         </div>
