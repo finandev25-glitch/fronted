@@ -169,6 +169,9 @@ const KanbanPage = ({
   // Etiqueta legible del filtro "Persona sucursal" cuando lo puso el chat
   // (ej. el nombre del vendedor en vez de su teléfono).
   const [branchPersonLabel, setBranchPersonLabel] = useState("");
+  // Filtro exacto por la cuenta de la app que envió el depósito (lo pone el
+  // chat al tocar el nombre del vendedor). Tiene prioridad sobre el texto.
+  const [vendedorIdFilter, setVendedorIdFilter] = useState("");
   const depositsRef = useRef(deposits);
   depositsRef.current = deposits;
 
@@ -181,7 +184,19 @@ const KanbanPage = ({
       if (!detail?.value) return;
       detail.handled = true;
 
-      // Se filtra por teléfono; si ningún depósito cargado tiene ese teléfono
+      // Preferido: por la cuenta que envió el depósito (vendedor_id). Antes se
+      // filtraba por teléfono contra el teléfono personal del TRABAJADOR, que
+      // puede estar cruzado con el de otra persona y mostraba depósitos ajenos.
+      const vendedorId = String(detail.vendedorId || "").toLowerCase();
+      if (vendedorId && (depositsRef.current || []).some((d) => d.vendedor_id)) {
+        setVendedorIdFilter(vendedorId);
+        setBranchPersonSearch("");
+        setBranchPersonLabel(String(detail.label || detail.nombre || "Vendedor"));
+        return;
+      }
+      setVendedorIdFilter("");
+
+      // Respaldo (listado sin vendedor_id): se filtra por teléfono; si ningún depósito cargado tiene ese teléfono
       // (el celular del usuario de la app puede no coincidir con el del
       // solicitante), se intenta por nombre.
       const value = String(detail.value).toLowerCase();
@@ -496,14 +511,17 @@ const KanbanPage = ({
         (deposit.trabajador?.telefono_origen &&
           deposit.trabajador.telefono_origen.toLowerCase().includes(normalizedBranchSearch));
 
+      const matchesVendedor =
+        !vendedorIdFilter || String(deposit.vendedor_id || "").toLowerCase() === vendedorIdFilter;
+
       const matchesDate =
         !selectedDateFilter || deposit.fecha_solo_date === selectedDateFilter;
 
-      return matchesDate && matchesSearch && matchesAmount && matchesBranchPerson;
+      return matchesDate && matchesSearch && matchesAmount && matchesBranchPerson && matchesVendedor;
     });
 
     return filtered;
-  }, [deposits, debouncedSearchTerm, amountSearch, branchPersonSearch]);
+  }, [deposits, debouncedSearchTerm, amountSearch, branchPersonSearch, vendedorIdFilter]);
 
   const attendedUsersSummary = useMemo(() => {
     const userList = Array.isArray(users) ? users : [];
@@ -1045,9 +1063,12 @@ const KanbanPage = ({
           setFilterDateOption={setFilterDateOption}
           amountSearch={amountSearch}
           setAmountSearch={setAmountSearch}
-          branchPersonSearch={branchPersonSearch}
+          // Con filtro por cuenta (desde el chat) el chip muestra el nombre del
+          // vendedor; al quitarlo o editar el texto, se vuelve al filtro normal.
+          branchPersonSearch={vendedorIdFilter ? branchPersonLabel || "Vendedor" : branchPersonSearch}
           setBranchPersonSearch={(value) => {
             // Si se edita/limpia a mano, la etiqueta del chat ya no aplica.
+            setVendedorIdFilter("");
             setBranchPersonSearch(value);
             setBranchPersonLabel("");
           }}

@@ -23,6 +23,7 @@ import {
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { fetchReportesSummary, fetchReportesTendencia } from '../features/reportes/api/reportesApi.js';
+import ReportePorAnalista from './ReportePorAnalista.jsx';
 
 const ReportesView = () => {
   const { currentUser } = useContext(AuthContext);
@@ -390,6 +391,9 @@ const ReportesView = () => {
               </ResponsiveContainer>
             </div>
           </div>
+
+          {/* Reporte por analista de Finanzas (rango propio, exporta a Excel) */}
+          <ReportePorAnalista />
         </>
       )}
     </div>

@@ -3129,6 +3129,10 @@ const DepositDetailModal = ({
                               window.dispatchEvent(
                                 new CustomEvent("confirmo:open-vendor-chat", {
                                   detail: {
+                                    // Cuenta de la app que ENVIÓ el depósito: es la
+                                    // clave exacta del chat. Teléfono/nombre del
+                                    // trabajador quedan solo como respaldo.
+                                    vendedorId: deposit.vendedor_id,
                                     id: deposit.trabajador?.id,
                                     nombre: deposit.trabajador?.nombre,
                                     telefono: deposit.trabajador?.telefono_origen,

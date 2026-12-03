@@ -63,6 +63,9 @@ function requestKanbanFilterByVendedor(vendedor) {
   if (!value) return { handled: false, value: "" };
   const detail = {
     value,
+    // Filtro exacto: depósitos enviados por ESTA cuenta (vendedor_id). El
+    // teléfono/nombre quedan como respaldo si el listado no trae vendedor_id.
+    vendedorId: vendedor?.id ? String(vendedor.id).toLowerCase() : null,
     nombre: String(vendedor?.nombre || "").trim(),
     label: vendedor?.nombre || value,
     handled: false,
@@ -582,8 +585,14 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
     const wantPhone = normPhone(pendingVendorMatch.telefono);
     const wantName = String(pendingVendorMatch.nombre || "").trim().toLowerCase();
     const wantId = pendingVendorMatch.id != null ? String(pendingVendorMatch.id) : null;
+    // vendedorId = cuenta que envió el depósito (exacto). El teléfono puede
+    // estar cruzado entre trabajadores, por eso va después.
+    const wantVendedorId = pendingVendorMatch.vendedorId
+      ? String(pendingVendorMatch.vendedorId).toLowerCase()
+      : null;
 
     const match =
+      (wantVendedorId && vendedores.find((v) => String(v.id).toLowerCase() === wantVendedorId)) ||
       (wantId && vendedores.find((v) => String(v.id) === wantId)) ||
       (wantPhone && vendedores.find((v) => normPhone(v.telefono) === wantPhone)) ||
       (wantName &&
