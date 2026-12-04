@@ -7,7 +7,8 @@ export const DepositVoucherPanel = ({
   displayVoucherUrl,
   deposit,
   setIsFloatingIframeOpen,
-  isLoading = false
+  isLoading = false,
+  layoutClassName = "lg:col-span-6",
 }) => {
   // Detección de PDF: por URL (drive/preview/.pdf) O por fallo de carga del <img>.
   // El backend a veces manda /v1/deposits/{id}/image (sin extensión) que en
@@ -26,7 +27,7 @@ export const DepositVoucherPanel = ({
   const showAsPdf = urlLooksPdf || imgFailed;
 
   return (
-    <div className="lg:col-span-6 flex flex-col h-full space-y-4">
+    <div className={`${layoutClassName} flex flex-col h-full min-h-0 space-y-4`}>
                 <div className="bg-gray-100 dark:bg-zinc-900 rounded-lg p-2 border border-gray-200 dark:border-zinc-700 flex-1 min-h-0 flex flex-col relative overflow-hidden lg:overflow-auto">
                   <div
                     className="flex-1 min-h-0 flex items-center justify-center overflow-hidden lg:overflow-auto pointer-events-none lg:pointer-events-auto"

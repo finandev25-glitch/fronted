@@ -220,15 +220,15 @@ const ReportePorAnalista = () => {
     XLSX.writeFile(wb, `reporte_por_analista_${desde}_a_${hasta}.xlsx`);
   };
 
-  const th = "px-3 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400";
-  const td = "px-3 py-2 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap";
+  const th = "px-3 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-400";
+  const td = "px-3 py-3 text-[13px] tabular-nums text-gray-700 dark:text-gray-300 whitespace-nowrap";
 
   return (
-    <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-xl dark:border-gray-700 dark:bg-gray-800">
+    <div className="mb-6 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-white">
-            <Users size={20} className="text-blue-500" />
+          <h3 className="flex items-center gap-2 text-[15px] font-semibold text-gray-900 dark:text-white">
+            <Users size={16} className="text-blue-500" />
             Reporte por analista
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -288,7 +288,7 @@ const ReportePorAnalista = () => {
       {!loading && filas.length > 0 && (
         <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* 1. Volumen por analista */}
-          <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-4 dark:border-gray-700 dark:bg-gray-900/40">
+          <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900/40">
             <h4 className="mb-1 text-sm font-semibold text-gray-800 dark:text-gray-100">Depósitos resueltos por analista</h4>
             <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">Confirmados y rechazados en el rango.</p>
             <ResponsiveContainer width="100%" height={Math.max(220, datosVolumen.length * 36)}>
@@ -308,7 +308,7 @@ const ReportePorAnalista = () => {
           </div>
 
           {/* 2. Tasa de rechazo */}
-          <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-4 dark:border-gray-700 dark:bg-gray-900/40">
+          <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900/40">
             <h4 className="mb-1 text-sm font-semibold text-gray-800 dark:text-gray-100">Tasa de rechazo</h4>
             <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
               Porcentaje de depósitos rechazados por cada analista (verde &lt; 10 %, ámbar &lt; 20 %, rojo ≥ 20 %).
@@ -333,7 +333,7 @@ const ReportePorAnalista = () => {
           </div>
 
           {/* 3. Tiempo hasta confirmar */}
-          <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-4 dark:border-gray-700 dark:bg-gray-900/40">
+          <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900/40">
             <h4 className="mb-1 text-sm font-semibold text-gray-800 dark:text-gray-100">Tiempo hasta confirmar (minutos)</h4>
             <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
               Promedio y mediana desde que llegó el depósito hasta que se confirmó.
@@ -360,7 +360,7 @@ const ReportePorAnalista = () => {
           </div>
 
           {/* 4. Motivos de rechazo del equipo */}
-          <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-4 dark:border-gray-700 dark:bg-gray-900/40">
+          <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900/40">
             <h4 className="mb-1 text-sm font-semibold text-gray-800 dark:text-gray-100">Motivos de rechazo más frecuentes</h4>
             <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">De todo el equipo en el rango (hasta 8).</p>
             {datosMotivos.length === 0 ? (
@@ -386,7 +386,7 @@ const ReportePorAnalista = () => {
 
       <div className="overflow-x-auto">
         <table className="w-full">
-          <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50">
+          <thead className="bg-gray-50 dark:bg-gray-900/50">
             <tr>
               <th className={th}>Analista</th>
               <th className={`${th} text-right`}>Confirmados</th>
@@ -415,7 +415,7 @@ const ReportePorAnalista = () => {
             ) : (
               <>
                 {filas.map((r) => (
-                  <tr key={r.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                  <tr key={r.id} className="hover:bg-gray-50/70 dark:hover:bg-gray-700/40">
                     <td className={`${td} font-medium text-gray-900 dark:text-gray-100`}>{r.nombre}</td>
                     <td className={`${td} text-right`}>{r.confirmados}</td>
                     <td className={`${td} text-right`}>{r.rechazados}</td>

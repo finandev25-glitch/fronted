@@ -65,21 +65,29 @@ const CreateCuentaModal = ({ onClose, onSave, empresas, bancos, cuentaToEdit }) 
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 dark:bg-black/70 z-[60] flex items-center justify-center p-4">
+    // Panel lateral (maqueta de Configuración): se abre a la derecha y deja
+    // la lista visible detrás. Clic en el fondo = cerrar.
+    <div className="fixed inset-0 z-[70] flex justify-end bg-black/20 dark:bg-black/40" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 30 }}
-        className="bg-white dark:bg-gray-800 rounded-xl w-full max-w-md shadow-2xl"
+        initial={{ x: 40, opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        exit={{ x: 40, opacity: 0 }}
+        transition={{ duration: 0.18 }}
+        className="flex h-full w-full max-w-md flex-col border-l border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800"
       >
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
-          <h2 className="text-base font-bold text-gray-900 dark:text-gray-100">{cuentaToEdit ? 'Editar Cuenta Bancaria' : 'Crear Nueva Cuenta'}</h2>
+        <div className="flex items-start justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+          <div>
+            <h2 className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">{cuentaToEdit ? 'Editar Cuenta Bancaria' : 'Crear Nueva Cuenta'}</h2>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {cuentaToEdit ? cuentaToEdit.nro_cuenta : 'Configuración / Cuentas bancarias'}
+            </p>
+          </div>
           <button onClick={onClose} className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
             <X className="h-5 w-5 text-gray-500 dark:text-gray-400" />
           </button>
         </div>
-        <form onSubmit={handleSubmit}>
-          <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="grid flex-1 grid-cols-1 content-start gap-3 overflow-y-auto px-5 py-4 md:grid-cols-2">
             <div className="md:col-span-2">
               <label htmlFor="empresa_id" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Empresa</label>
               <select
@@ -154,7 +162,7 @@ const CreateCuentaModal = ({ onClose, onSave, empresas, bancos, cuentaToEdit }) 
             </div>
             {error && <p className="md:col-span-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
           </div>
-          <div className="p-4 border-t border-gray-200 dark:border-gray-700 flex items-center justify-end space-x-2 bg-gray-50/50 dark:bg-gray-800/50 rounded-b-xl">
+          <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3 dark:border-gray-700 dark:bg-gray-900/50">
             <button
               type="button"
               onClick={onClose}

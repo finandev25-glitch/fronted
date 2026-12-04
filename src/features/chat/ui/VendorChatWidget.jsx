@@ -10,7 +10,6 @@ import {
   AlertCircle,
   RefreshCw,
   CheckCheck,
-  Receipt,
   ExternalLink,
   Reply,
   Maximize2,
@@ -30,6 +29,7 @@ import {
   mapVendorChatMessage,
 } from "../api/vendorChatApi.js";
 import { fetchDepositsByVendedor } from "../../deposits/api/depositsApi.js";
+import { getBankBadgeClassName } from "../../../utils/bankColors.js";
 
 // Ventana de días visible al abrir una conversación (mensajes + vouchers).
 // Mostrar todo el historial de golpe sobrecargaba el widget, así que se
@@ -105,6 +105,24 @@ function formatTime(iso) {
   } catch {
     return "";
   }
+}
+
+// Etiqueta del separador de día en la conversación (maqueta): HOY / AYER /
+// dd/mm/aaaa, en hora local del navegador.
+function dayKey(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+function dayLabel(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (dayKey(d) === dayKey(today)) return "HOY";
+  if (dayKey(d) === dayKey(yesterday)) return "AYER";
+  return d.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 function formatMonto(monto, moneda) {
@@ -300,25 +318,43 @@ function VoucherBubble({ deposit, onReply, onOpenVoucher }) {
       title: `${formatMonto(deposit.monto, deposit.moneda)}${deposit.numero_operacion ? ` · Op. ${deposit.numero_operacion}` : ""}`,
     });
 
+  const isUsd = String(deposit.moneda || "").toUpperCase() === "USD";
+  const motivoRechazo =
+    deposit.estado === "rechazado"
+      ? String(deposit.observaciones || deposit.motivo_rechazo || "").trim()
+      : "";
+  const replyVoucher = () =>
+    onReply?.({
+      author: "Comprobante",
+      text: [formatMonto(deposit.monto, deposit.moneda), deposit.numero_operacion && `Op. ${deposit.numero_operacion}`]
+        .filter(Boolean)
+        .join(" · "),
+    });
+
   return (
     <div className="group flex justify-start mb-2 gap-1">
-      <div className="max-w-[80%] rounded-2xl rounded-bl-sm overflow-hidden border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-sm">
+      <div className="w-64 max-w-[85%] overflow-hidden rounded-xl rounded-tl-sm bg-white shadow-sm dark:bg-gray-900">
+        {/* Franja superior: banco + estado */}
+        <div className="flex items-center justify-between gap-2 bg-gray-50 px-3 py-1.5 dark:bg-gray-800/70">
+          <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${getBankBadgeClassName(deposit.banco)}`}>
+            {deposit.banco?.abreviatura || deposit.banco?.nombre || "Banco"}
+          </span>
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${badgeClass}`}>
+            {deposit.estado}
+          </span>
+        </div>
+
         {deposit.imagen_voucher && (
-          <button
-            type="button"
-            onClick={openViewer}
-            title="Ver voucher"
-            className="block w-full cursor-zoom-in"
-          >
+          <button type="button" onClick={openViewer} title="Ver voucher" className="block w-full cursor-zoom-in">
             {thumbFailed ? (
-              <div className="flex h-24 w-full items-center justify-center gap-2 bg-gray-100 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                <FileText size={18} /> Documento PDF · toca para ver
+              <div className="flex h-20 w-full items-center justify-center gap-2 bg-gray-100 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                <FileText size={16} /> Documento PDF · toca para ver
               </div>
             ) : (
               <img
                 src={deposit.imagen_voucher}
                 alt="Voucher"
-                className="w-full max-h-40 object-cover bg-gray-100 dark:bg-gray-800"
+                className="w-full max-h-32 object-cover bg-gray-100 dark:bg-gray-800"
                 loading="lazy"
                 onError={() => setThumbFailed(true)}
               />
@@ -326,75 +362,58 @@ function VoucherBubble({ deposit, onReply, onOpenVoucher }) {
           </button>
         )}
 
-        <div className="px-3 py-2 font-mono text-[11px] leading-relaxed text-gray-800 dark:text-gray-200">
-          <div className="flex items-center gap-1.5 pb-1.5 mb-1.5 border-b border-dashed border-gray-300 dark:border-gray-700">
-            <Receipt size={12} className="text-gray-400 dark:text-gray-500 flex-shrink-0" />
-            <span className="font-semibold tracking-wide">COMPROBANTE DE DEPÓSITO</span>
-          </div>
-
-          <div className="space-y-0.5">
-            <div className="flex justify-between gap-2">
-              <span className="text-gray-500 dark:text-gray-400">Monto</span>
-              <span className="font-semibold">{formatMonto(deposit.monto, deposit.moneda)}</span>
-            </div>
-            {deposit.numero_operacion && (
-              <div className="flex justify-between gap-2">
-                <span className="text-gray-500 dark:text-gray-400">Operación</span>
-                <span className="truncate">{deposit.numero_operacion}</span>
-              </div>
-            )}
-            {deposit.banco?.nombre && (
-              <div className="flex justify-between gap-2">
-                <span className="text-gray-500 dark:text-gray-400">Banco</span>
-                <span className="truncate">{deposit.banco.nombre}</span>
-              </div>
-            )}
-            {deposit.cliente && (
-              <div className="flex justify-between gap-2">
-                <span className="text-gray-500 dark:text-gray-400">Cliente</span>
-                <span className="truncate">{deposit.cliente}</span>
-              </div>
-            )}
-            {fechaVoucher && (
-              <div className="flex justify-between gap-2">
-                <span className="text-gray-500 dark:text-gray-400">Fecha voucher</span>
-                <span>{fechaVoucher}</span>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-1.5 pt-1.5 border-t border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-between gap-2">
-            <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full font-sans ${badgeClass}`}>
-              {deposit.estado}
+        <div className="space-y-1 px-3 py-2">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[17px] font-bold tabular-nums text-gray-900 dark:text-gray-100">
+              {Number(deposit.monto || 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
+            <span
+              className={`rounded border px-1 py-px text-[10px] font-bold ${
+                isUsd
+                  ? "border-emerald-300 bg-emerald-100 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+                  : "border-blue-300 bg-blue-100 text-blue-700 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+              }`}
+            >
+              {isUsd ? "USD" : "S/"}
+            </span>
+          </div>
+          {[
+            ["Operación", deposit.numero_operacion],
+            ["Cliente", deposit.cliente],
+            ["Fecha voucher", fechaVoucher],
+          ]
+            .filter(([, v]) => v)
+            .map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-2 text-[11px]">
+                <span className="text-gray-500 dark:text-gray-400">{k}</span>
+                <span className="truncate font-medium text-gray-900 dark:text-gray-100">{v}</span>
+              </div>
+            ))}
+          {motivoRechazo && (
+            <div className="mt-1 rounded-md bg-red-50 px-2 py-1 text-[11px] font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300">
+              Motivo: {motivoRechazo}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-gray-100 px-3 py-1.5 dark:border-gray-800">
+          <div className="flex items-center gap-3 text-[12px] font-semibold text-[#075E54] dark:text-emerald-300">
             {deposit.imagen_voucher && (
-              <button
-                type="button"
-                onClick={openViewer}
-                className="inline-flex items-center gap-0.5 text-[10px] font-sans text-blue-600 dark:text-blue-400 hover:underline"
-              >
-                Ver completo <Maximize2 size={10} />
+              <button type="button" onClick={openViewer} className="hover:underline">
+                Ver voucher
+              </button>
+            )}
+            {onReply && (
+              <button type="button" onClick={replyVoucher} className="hover:underline">
+                Responder
               </button>
             )}
           </div>
-        </div>
-
-        <div className="px-3 pb-1.5 text-right text-[10px] text-gray-400 dark:text-gray-500">
-          {formatTime(deposit.fecha_registro_original || deposit.fecha_registro)}
+          <span className="text-[10px] text-gray-400 dark:text-gray-500">
+            {formatTime(deposit.fecha_registro_original || deposit.fecha_registro)}
+          </span>
         </div>
       </div>
-      {onReply && (
-        <ReplyButton
-          onClick={() =>
-            onReply({
-              author: "Comprobante",
-              text: [formatMonto(deposit.monto, deposit.moneda), deposit.numero_operacion && `Op. ${deposit.numero_operacion}`]
-                .filter(Boolean)
-                .join(" · "),
-            })
-          }
-        />
-      )}
     </div>
   );
 }
@@ -430,10 +449,10 @@ function MessageBubble({ message, vendedorNombre, onReply }) {
     <div className={`group flex ${isFinance ? "justify-end" : "justify-start"} mb-2 gap-1`}>
       {isFinance && replyButton}
       <div
-        className={`max-w-[75%] px-3 py-2 rounded-2xl text-sm break-words shadow-sm ${
+        className={`max-w-[75%] px-3 py-1.5 rounded-xl text-[13px] break-words shadow-sm ${
           isFinance
-            ? `${WA_OUTGOING_BUBBLE} rounded-br-sm ${message._failed ? "opacity-60 border border-red-400" : ""}`
-            : "bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-bl-sm"
+            ? `${WA_OUTGOING_BUBBLE} rounded-tr-sm ${message._failed ? "opacity-60 border border-red-400" : ""}`
+            : "bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-tl-sm"
         }`}
       >
         {quote && <QuoteBlock quote={quote} outgoing={isFinance} />}
@@ -496,6 +515,8 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
   const [vendedoresError, setVendedoresError] = useState(null);
   const [vendedoresLoaded, setVendedoresLoaded] = useState(false);
   const [search, setSearch] = useState("");
+  // Filtro rápido de la lista (maqueta): "todos" | "sin_leer".
+  const [listFilter, setListFilter] = useState("todos");
 
   const [selectedVendedor, setSelectedVendedor] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -869,15 +890,19 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
 
   const filteredVendedores = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return sortedVendedores;
-    return sortedVendedores.filter((vendedor) => {
+    const base =
+      listFilter === "sin_leer"
+        ? sortedVendedores.filter((v) => unreadVendedorIds.has(String(v.id)))
+        : sortedVendedores;
+    if (!term) return base;
+    return base.filter((vendedor) => {
       return (
         vendedor.nombre?.toLowerCase().includes(term) ||
         vendedor.telefono?.toLowerCase().includes(term) ||
         vendedor.email?.toLowerCase().includes(term)
       );
     });
-  }, [sortedVendedores, search]);
+  }, [sortedVendedores, search, listFilter, unreadVendedorIds]);
 
   const openVendedor = (vendedor) => {
     setSelectedVendedor(vendedor);
@@ -990,7 +1015,7 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
     <>
       {isOpen && (
         <div
-          className={`fixed bottom-24 right-6 z-50 bg-white dark:bg-gray-900 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-800 flex flex-col overflow-hidden transition-[width,height] duration-200 ${
+          className={`fixed bottom-24 right-6 z-50 bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-800 flex flex-col overflow-hidden transition-[width,height] duration-200 ${
             isExpanded
               ? "w-[min(44rem,calc(100vw-3rem))] h-[calc(100vh-8rem)]"
               : "w-80 sm:w-96 h-[30rem] max-h-[70vh]"
@@ -1002,7 +1027,14 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
           {view === "list" ? (
             <>
               <div className={`flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-800 ${WA_HEADER_BG}`}>
-                <h3 className="text-sm font-semibold text-white">Chat con vendedores</h3>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-white">Chat con vendedores</h3>
+                  <p className="text-[11px] text-white/70">
+                    {totalUnread > 0
+                      ? `${totalUnread} conversación${totalUnread === 1 ? "" : "es"} sin leer`
+                      : "Sin mensajes nuevos"}
+                  </p>
+                </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -1024,16 +1056,35 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
                 </div>
               </div>
 
-              <div className="px-3 py-2 border-b border-gray-100 dark:border-gray-800">
+              <div className="space-y-2 px-3 pb-1.5 pt-2.5">
                 <div className="relative">
-                  <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
                     type="text"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Buscar vendedor..."
-                    className="w-full pl-8 pr-2 py-1.5 text-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-[#075E54]"
+                    placeholder="Buscar vendedor o teléfono…"
+                    className="w-full rounded-lg border-0 bg-gray-100 py-2 pl-9 pr-3 text-[13px] text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#075E54] dark:bg-gray-800 dark:text-gray-100"
                   />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {[
+                    { value: "todos", label: "Todos" },
+                    { value: "sin_leer", label: totalUnread > 0 ? `Sin leer · ${totalUnread}` : "Sin leer" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setListFilter(opt.value)}
+                      className={`rounded-full px-2.5 py-1 text-xs transition-colors ${
+                        listFilter === opt.value
+                          ? "bg-[#075E54]/10 font-semibold text-[#075E54] dark:bg-emerald-900/40 dark:text-emerald-300"
+                          : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -1065,7 +1116,9 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
                     <p className="text-sm text-gray-500 dark:text-gray-400">
                       {vendedores.length === 0
                         ? "No hay vendedores activos."
-                        : "Ningun vendedor coincide con la busqueda."}
+                        : listFilter === "sin_leer" && !search.trim()
+                          ? "No hay conversaciones sin leer."
+                          : "Ningun vendedor coincide con la busqueda."}
                     </p>
                   </div>
                 )}
@@ -1074,28 +1127,42 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
                   !vendedoresError &&
                   filteredVendedores.map((vendedor) => {
                     const isUnread = unreadVendedorIds.has(String(vendedor.id));
+                    const lastTs = vendedorActivity[String(vendedor.id)];
                     return (
                       <button
                         key={vendedor.id}
                         type="button"
                         onClick={() => openVendedor(vendedor)}
-                        className="w-full flex items-center gap-3 p-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 text-left transition-colors"
+                        className={`w-full flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-gray-50 dark:hover:bg-gray-800 ${
+                          isUnread ? "bg-[#25D366]/5 dark:bg-emerald-900/10" : ""
+                        }`}
                       >
                         <div className="relative flex-shrink-0">
                           <div className="w-10 h-10 rounded-full bg-[#075E54]/10 dark:bg-[#075E54]/40 text-[#075E54] dark:text-emerald-300 flex items-center justify-center font-semibold text-sm">
                             {getInitials(vendedor.nombre)}
                           </div>
-                          {isUnread && (
-                            <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#25D366] border-2 border-white dark:border-gray-900" />
-                          )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
-                            {vendedor.nombre}
-                          </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                            {vendedor.telefono || vendedor.email || "Sin contacto"}
-                          </p>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className={`truncate text-[13px] text-gray-900 dark:text-gray-100 ${isUnread ? "font-semibold" : "font-medium"}`}>
+                              {vendedor.nombre}
+                            </p>
+                            {lastTs ? (
+                              <span className={`flex-shrink-0 text-[11px] ${isUnread ? "font-semibold text-[#1FAF54]" : "text-gray-400"}`}>
+                                {formatTime(lastTs)}
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-xs text-gray-500 dark:text-gray-400">
+                              {vendedor.telefono || vendedor.email || "Sin contacto"}
+                            </p>
+                            {isUnread && (
+                              <span className="flex-shrink-0 rounded-full bg-[#25D366] px-1.5 py-px text-[10px] font-bold text-white">
+                                Nuevo
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </button>
                     );
@@ -1113,7 +1180,7 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
                 >
                   <ArrowLeft size={18} />
                 </button>
-                <div className="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center font-semibold text-xs flex-shrink-0">
+                <div className="w-9 h-9 rounded-full bg-white/20 text-white flex items-center justify-center font-semibold text-xs flex-shrink-0">
                   {getInitials(selectedVendedor?.nombre)}
                 </div>
                 {/* El nombre filtra el Kanban por los depósitos de este vendedor */}
@@ -1130,8 +1197,15 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
                   className="group flex min-w-0 flex-1 items-center gap-1 text-left text-sm font-semibold text-white hover:underline"
                   title="Ver en el Kanban solo los depósitos de este vendedor"
                 >
-                  <span className="truncate">{selectedVendedor?.nombre || "Vendedor"}</span>
-                  <Filter size={13} className="flex-shrink-0 opacity-70 group-hover:opacity-100" />
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-1">
+                      <span className="truncate">{selectedVendedor?.nombre || "Vendedor"}</span>
+                      <Filter size={13} className="flex-shrink-0 opacity-70 group-hover:opacity-100" />
+                    </span>
+                    <span className="block truncate text-[11px] font-normal text-white/70">
+                      {[selectedVendedor?.telefono, "ver sus depósitos en el Kanban"].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -1199,7 +1273,7 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
                       type="button"
                       onClick={handleCargarMas}
                       disabled={loadingMore}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-white/90 dark:bg-gray-800 px-3 py-1 text-xs font-medium text-[#075E54] dark:text-emerald-300 shadow-sm hover:bg-white disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-gray-800 px-3 py-1 text-[11px] font-medium text-[#075E54] dark:text-emerald-300 shadow-sm hover:bg-white disabled:opacity-60"
                     >
                       {loadingMore && <Loader2 size={12} className="animate-spin" />}
                       Cargar más (+{DIAS_POR_CLICK} día)
@@ -1229,8 +1303,21 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
                   </div>
                 )}
 
-                {timeline.map((item) =>
-                  item.kind === "voucher" ? (
+                {timeline.map((item, index) => {
+                  const ts = item.kind === "voucher" ? item.timestamp : item.message?.createdAt;
+                  const prev = index > 0 ? timeline[index - 1] : null;
+                  const prevTs = prev ? (prev.kind === "voucher" ? prev.timestamp : prev.message?.createdAt) : null;
+                  const showDay = ts && (!prevTs || dayKey(ts) !== dayKey(prevTs));
+                  return (
+                  <React.Fragment key={item.id}>
+                  {showDay && (
+                    <div className="my-2 flex justify-center">
+                      <span className="rounded-md bg-[#E1F2FA] px-2 py-0.5 text-[10px] font-semibold text-[#54656F] shadow-sm dark:bg-gray-800 dark:text-gray-300">
+                        {dayLabel(ts)}
+                      </span>
+                    </div>
+                  )}
+                  {item.kind === "voucher" ? (
                     <VoucherBubble
                       key={item.id}
                       deposit={item.deposit}
@@ -1244,17 +1331,19 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
                       vendedorNombre={selectedVendedor?.nombre}
                       onReply={handleReply}
                     />
-                  )
-                )}
+                  )}
+                  </React.Fragment>
+                  );
+                })}
                 <div ref={messagesEndRef} />
               </div>
 
-              <div className="border-t border-gray-200 dark:border-gray-800 p-2">
+              <div className="bg-[#F0F2F5] px-2.5 pb-2.5 pt-2 dark:bg-gray-900">
                 {sendError && (
                   <p className="text-xs text-red-500 mb-1.5 px-1">{sendError}</p>
                 )}
                 {replyingTo && (
-                  <div className="mb-1.5 flex items-start gap-2 rounded-lg border-l-4 border-[#34b7f1] bg-gray-100 px-2 py-1 text-xs dark:bg-gray-800">
+                  <div className="mb-1.5 flex items-start gap-2 rounded-lg border-l-4 border-[#34b7f1] bg-white px-2 py-1 text-xs dark:bg-gray-800">
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-[#075E54] dark:text-emerald-300">
                         Respondiendo a {replyingTo.author}
@@ -1279,13 +1368,13 @@ export default function VendorChatWidget({ currentUser: currentUserProp } = {}) 
                     onKeyDown={handleKeyDown}
                     placeholder="Escribe un mensaje..."
                     rows={1}
-                    className="flex-1 resize-none max-h-24 px-3 py-2 text-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-[#075E54]"
+                    className="flex-1 resize-none max-h-24 px-4 py-2.5 text-[13px] rounded-3xl border-0 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-[#075E54]"
                   />
                   <button
                     type="button"
                     onClick={handleSend}
                     disabled={!draft.trim() || sending}
-                    className="flex-shrink-0 p-2.5 rounded-lg bg-[#075E54] hover:bg-[#064c44] disabled:opacity-50 disabled:cursor-not-allowed text-white"
+                    className="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-full bg-[#075E54] hover:bg-[#064c44] disabled:opacity-50 disabled:cursor-not-allowed text-white"
                     aria-label="Enviar mensaje"
                   >
                     {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}

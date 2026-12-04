@@ -135,7 +135,9 @@ const TablePage = ({
   // guardaba en estado vía useEffect+setFilteredDeposits, lo que causaba un
   // render extra en cada cambio. useMemo evita ese render y recalcula solo
   // cuando cambian sus dependencias reales.
-  const filteredDeposits = useMemo(() => {
+  // Búsqueda + fecha exacta, SIN el filtro de estado: sirve para los
+  // conteos de las pestañas de estado (maqueta) y como base del listado.
+  const baseFilteredDeposits = useMemo(() => {
     let filtered = deposits || [];
 
     if (searchTerm) {
@@ -157,10 +159,6 @@ const TablePage = ({
       );
     }
 
-    if (filterStatus !== "all") {
-      filtered = filtered.filter((deposit) => deposit.estado === filterStatus);
-    }
-
     // El período viene pre-filtrado del backend; aquí solo el filtro por fecha exacta.
     if (specificDate) {
       filtered = filtered.filter(
@@ -169,7 +167,21 @@ const TablePage = ({
     }
 
     return filtered;
-  }, [deposits, searchTerm, filterStatus, specificDate]);
+  }, [deposits, searchTerm, specificDate]);
+
+  const filteredDeposits = useMemo(
+    () =>
+      filterStatus === "all"
+        ? baseFilteredDeposits
+        : baseFilteredDeposits.filter((deposit) => deposit.estado === filterStatus),
+    [baseFilteredDeposits, filterStatus]
+  );
+
+  const statusCounts = useMemo(() => {
+    const counts = { all: baseFilteredDeposits.length };
+    for (const d of baseFilteredDeposits) counts[d.estado] = (counts[d.estado] || 0) + 1;
+    return counts;
+  }, [baseFilteredDeposits]);
 
   // Paginación EN CLIENTE: la consulta trae el mes completo (~6000 filas) en
   // un solo viaje, pero renderizar todas esas filas en el DOM congela la
@@ -404,6 +416,7 @@ const TablePage = ({
           onExportExcel={handleExportExcel}
           canExportVouchers={canRegularize}
           onOpenExportVouchers={() => setShowExportModal(true)}
+          statusCounts={statusCounts}
         />
 
         {isLoadingDeposits && (
@@ -427,7 +440,7 @@ const TablePage = ({
         />
 
         {filteredDeposits.length > PAGE_SIZE && (
-          <div className="mt-3 flex shrink-0 items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+          <div className="mt-3 flex shrink-0 items-center justify-between text-[13px] text-gray-500 dark:text-gray-400">
             <span>
               Mostrando {(safePage - 1) * PAGE_SIZE + 1}–
               {Math.min(safePage * PAGE_SIZE, filteredDeposits.length)} de{" "}

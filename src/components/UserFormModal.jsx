@@ -161,24 +161,32 @@ const UserFormModal = ({ onClose, onSave, userToEdit, empresas = [], sucursales 
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4">
+    // Panel lateral (maqueta de Configuración): se abre a la derecha y deja
+    // la lista visible detrás. Clic en el fondo = cerrar.
+    <div className="fixed inset-0 z-[70] flex justify-end bg-black/20" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 30 }}
-        className="bg-white rounded-xl w-full max-w-lg shadow-2xl max-h-[90vh] flex flex-col"
+        initial={{ x: 40, opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        exit={{ x: 40, opacity: 0 }}
+        transition={{ duration: 0.18 }}
+        className="flex h-full w-full max-w-md flex-col border-l border-gray-200 bg-white shadow-2xl"
       >
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 flex-shrink-0">
-          <h2 className="text-base font-bold text-gray-900">
-            {isEditing ? 'Editar Usuario' : 'Añadir Usuario'}
-          </h2>
+        <div className="flex items-start justify-between border-b border-gray-200 px-5 py-4">
+          <div>
+            <h2 className="text-[15px] font-semibold text-gray-900">
+              {isEditing ? 'Editar usuario' : 'Nuevo usuario'}
+            </h2>
+            <p className="text-xs text-gray-500">
+              {isEditing ? userToEdit?.nombre || 'Usuario sin nombre' : 'Cuenta de acceso al sistema'}
+            </p>
+          </div>
           <button onClick={onClose} className="p-1.5 rounded-full hover:bg-gray-100">
             <X className="h-5 w-5 text-gray-500" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto flex flex-col">
-          <div className="p-5 space-y-4">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
             <div>
               <label htmlFor="user-nombre" className="block text-sm font-medium text-gray-700 mb-1.5">Nombre completo</label>
               <div className="relative">
@@ -416,7 +424,7 @@ const UserFormModal = ({ onClose, onSave, userToEdit, empresas = [], sucursales 
             {error && <p className="text-sm text-red-600 whitespace-pre-line">{error}</p>}
           </div>
 
-          <div className="p-4 border-t border-gray-200 flex items-center justify-end space-x-2 bg-gray-50/50 rounded-b-xl flex-shrink-0">
+          <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3">
             <button
               type="button"
               onClick={onClose}

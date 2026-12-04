@@ -635,6 +635,20 @@ const KanbanPage = ({
     return grouped;
   }, [visibleDeposits]);
 
+  // Resumen de la cabecera (maqueta): cuántos depósitos se ven en el tablero
+  // y cuánto suman los confirmados, separado por moneda. Solo lectura de lo
+  // que ya está cargado, sin llamadas extra.
+  const boardSummary = useMemo(() => {
+    let pen = 0;
+    let usd = 0;
+    for (const deposit of groupedDeposits.confirmado || []) {
+      const monto = Number(deposit.monto) || 0;
+      if (String(deposit.moneda || "").toUpperCase() === "USD") usd += monto;
+      else pen += monto;
+    }
+    return { total: visibleDeposits.length, confirmadoPen: pen, confirmadoUsd: usd };
+  }, [groupedDeposits, visibleDeposits]);
+
   // Separar depósitos en validación en normales y antiguos. Usa
   // isDepositVisiblyAntiguo (no isDepositAntiguo a secas): un depósito
   // "traído a hoy" (ver botón "Traer rezagados a hoy") sigue enrutado acá
@@ -1078,6 +1092,7 @@ const KanbanPage = ({
           viendoHoy={viendoHoy}
           isPullingRezagados={isPullingRezagados}
           onPullRezagados={handlePullRezagados}
+          boardSummary={boardSummary}
         />
 
         <KanbanColumns

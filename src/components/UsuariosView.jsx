@@ -21,6 +21,8 @@ const UsuariosView = ({ empresas = [], sucursales = [] }) => {
   const { users, updateUserProfile, createUserProfile, currentUser: loggedInUser } = useContext(AuthContext);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterRole, setFilterRole] = useState('all');
+  // Pestañas de estado (maqueta). Por defecto "todos" para no esconder nada.
+  const [filterEstado, setFilterEstado] = useState('todos');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
 
@@ -63,8 +65,12 @@ const UsuariosView = ({ empresas = [], sucursales = [] }) => {
                          (usuario.email && usuario.email.toLowerCase().includes(lowerCaseSearchTerm));
     
     const matchesRole = filterRole === 'all' || usuario.user_rol === filterRole;
-    
-    return matchesSearch && matchesRole;
+
+    const matchesEstado =
+      filterEstado === 'todos' ||
+      (filterEstado === 'activos' ? usuario.estado === 'activo' : usuario.estado !== 'activo');
+
+    return matchesSearch && matchesRole && matchesEstado;
   });
 
   const getRoleColor = (rol) => {
@@ -113,119 +119,165 @@ const UsuariosView = ({ empresas = [], sucursales = [] }) => {
   };
 
   return (
-    <div className="h-full p-6 overflow-y-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="h-full overflow-y-auto bg-gray-50 p-6 dark:bg-gray-900">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Gestión de Usuarios</h2>
-          <p className="text-gray-600 dark:text-gray-400">Administra usuarios y permisos del sistema.</p>
+          <p className="mb-0.5 text-xs text-gray-400">
+            Configuración <span className="mx-1 text-gray-300">/</span>
+            <span className="font-medium text-gray-500 dark:text-gray-400">Usuarios</span>
+          </p>
+          <h2 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Gestión de Usuarios</h2>
+          <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">Administra usuarios y permisos del sistema.</p>
         </div>
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center gap-2">
           <button
             onClick={handleExportExcel}
-            className="flex items-center space-x-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
+            className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-[13px] font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
           >
-            <Download size={14} />
+            <Download size={14} className="text-emerald-600" />
             <span>Exportar Excel</span>
           </button>
           <button
             onClick={handleOpenCreateModal}
-            className="flex items-center space-x-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+            className="flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-blue-700"
           >
             <Plus size={14} />
-            <span>Añadir Usuario</span>
+            <span>Nuevo usuario</span>
           </button>
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row space-y-3 md:space-y-0 md:space-x-4 mb-6">
-        <div className="flex-1 relative">
-          <Search size={14} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-80">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder="Buscar por nombre, usuario o correo..."
+            placeholder="Buscar por nombre, usuario o correo…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200"
+            className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-[13px] text-gray-900 focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
           />
         </div>
-        
         <select
           value={filterRole}
           onChange={(e) => setFilterRole(e.target.value)}
-          className="border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200"
+          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-[13px] text-gray-900 focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
         >
           <option value="all">Todos los roles</option>
           <option value="admin">Administrador</option>
           <option value="finanzas">Finanzas</option>
         </select>
+        <div className="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5 dark:bg-gray-800">
+          {[
+            ['todos', 'Todos'],
+            ['activos', 'Activos'],
+            ['inactivos', 'Inactivos'],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setFilterEstado(value)}
+              className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
+                filterEstado === value
+                  ? 'bg-white font-semibold text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white'
+                  : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
+          {filteredUsuarios.length} usuario{filteredUsuarios.length === 1 ? '' : 's'}
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredUsuarios.map((usuario) => (
-          <motion.div
-            key={usuario.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-6 hover:shadow-lg dark:hover:shadow-lg dark:hover:shadow-blue-500/10 transition-shadow"
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div className="flex items-center space-x-3 overflow-hidden">
-                <div className="w-12 h-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-semibold flex-shrink-0">
-                  {(usuario.nombre || 'UU').split(' ').map(n => n[0]).join('').toUpperCase()}
-                </div>
-                <div className="overflow-hidden">
-                  <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate">{usuario.nombre || 'Usuario sin nombre'}</h3>
-                  <p className="text-sm text-gray-500 dark:text-gray-400 truncate flex items-center" title={usuario.email}>
-                    <Mail size={10} className="mr-1.5 flex-shrink-0" />
-                    {usuario.email || 'Sin correo electrónico'}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center space-x-2 flex-shrink-0">
-                 <button
-                    onClick={() => handleOpenEditModal(usuario)}
-                    className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
-                    title="Editar usuario"
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50">
+              <tr>
+                {['Usuario', 'Rol', 'Último acceso', 'Estado', ''].map((h) => (
+                  <th key={h} className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-400">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 bg-white dark:divide-gray-700/70 dark:bg-gray-800">
+              <AnimatePresence>
+                {filteredUsuarios.map((usuario) => (
+                  <motion.tr
+                    key={usuario.id}
+                    layout
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className={`transition-colors hover:bg-gray-50/70 dark:hover:bg-gray-700/50 ${
+                      isModalOpen && editingUser?.id === usuario.id ? 'bg-blue-50/70 dark:bg-blue-900/20' : ''
+                    }`}
                   >
-                    <Edit size={12} className="text-gray-600 dark:text-gray-300" />
-                  </button>
-                 <ToggleSwitch
-                    checked={usuario.estado === 'activo'}
-                    onChange={() => handleToggleStatus(usuario.id, usuario.estado)}
-                  />
-              </div>
+                    <td className="whitespace-nowrap px-4 py-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-purple-600 text-[11px] font-semibold text-white">
+                          {(usuario.nombre || 'UU').split(' ').map(n => n[0]).join('').toUpperCase()}
+                        </div>
+                        <div className="min-w-0 leading-tight">
+                          <div className="truncate text-[13px] font-medium text-gray-900 dark:text-gray-100">{usuario.nombre || 'Usuario sin nombre'}</div>
+                          <div className="flex items-center truncate text-xs text-gray-500 dark:text-gray-400" title={usuario.email}>
+                            <Mail size={10} className="mr-1.5 flex-shrink-0" />
+                            {usuario.email || 'Sin correo electrónico'}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${getRoleColor(usuario.user_rol)}`}>
+                        {getRoleIcon(usuario.user_rol)}
+                        <span className="capitalize">{usuario.user_rol}</span>
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px] text-gray-700 dark:text-gray-300">
+                      <div className="flex items-center">
+                        <Calendar size={12} className="mr-1.5 text-gray-400" />
+                        {usuario.last_sign_in_at
+                          ? formatDateTime(usuario.last_sign_in_at)
+                          : <span className="italic text-gray-400">Nunca</span>}
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <ToggleSwitch
+                          checked={usuario.estado === 'activo'}
+                          onChange={() => handleToggleStatus(usuario.id, usuario.estado)}
+                        />
+                        <span className={`inline-flex items-center gap-1 text-xs font-medium ${usuario.estado === 'activo' ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                          {usuario.estado === 'activo' ? <UserCheck size={10} /> : <UserX size={10} />}
+                          <span className="capitalize">{usuario.estado === 'activo' ? 'Activo' : usuario.estado || 'Inactivo'}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right text-sm">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => handleOpenEditModal(usuario)}
+                          className="rounded-md p-1.5 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+                          title="Editar usuario"
+                        >
+                          <Edit size={14} className="text-gray-500 dark:text-gray-300" />
+                        </button>
+                      </div>
+                    </td>
+                  </motion.tr>
+                ))}
+              </AnimatePresence>
+            </tbody>
+          </table>
+          {filteredUsuarios.length === 0 && (
+            <div className="text-center p-8 text-gray-500 dark:text-gray-400 flex flex-col items-center gap-2">
+              <User size={20} className="text-gray-300" />
+              No se encontraron usuarios.
             </div>
-
-            <div className="space-y-3 mb-4">
-              <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400">
-                <Calendar size={10} className="text-gray-400" />
-                <span>
-                  Último acceso: {
-                    usuario.last_sign_in_at 
-                    ? formatDateTime(usuario.last_sign_in_at) 
-                    : <span className="text-gray-400 italic">Nunca</span>
-                  }
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between mb-3">
-              <span className={`inline-flex items-center space-x-1 px-2 py-1 rounded-full text-xs font-medium ${getRoleColor(usuario.user_rol)}`}>
-                {getRoleIcon(usuario.user_rol)}
-                <span className="capitalize">{usuario.user_rol}</span>
-              </span>
-              
-              <span className={`inline-flex items-center space-x-1 px-2 py-1 rounded-full text-xs font-medium ${
-                usuario.estado === 'activo' 
-                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' 
-                  : 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300'
-              }`}>
-                {usuario.estado === 'activo' ? <UserCheck size={8} /> : <UserX size={8} />}
-                <span className="capitalize">{usuario.estado}</span>
-              </span>
-            </div>
-          </motion.div>
-        ))}
+          )}
+        </div>
       </div>
 
       <AnimatePresence>

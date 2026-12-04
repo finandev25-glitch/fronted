@@ -100,33 +100,37 @@ const AvisosView = () => {
     );
   }
 
+  const selectClass =
+    "rounded-lg border border-gray-300 bg-white px-3 py-2 text-[13px] text-gray-900 focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200";
+
   return (
-    <div className="h-full p-6 overflow-y-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="h-full overflow-y-auto bg-gray-50 p-6 dark:bg-gray-900">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <Bell size={20} />
-            Avisos
-          </h2>
-          <p className="text-gray-600 dark:text-gray-400">
+          <p className="mb-0.5 text-xs text-gray-400">
+            Configuración <span className="mx-1 text-gray-300">/</span>
+            <span className="font-medium text-gray-500 dark:text-gray-400">Avisos</span>
+          </p>
+          <h2 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Avisos</h2>
+          <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">
             Comunicados a usuarios de la app, por WhatsApp o email (vía Zavu).
           </p>
         </div>
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center gap-2">
           <button
             onClick={load}
             disabled={loading}
-            className="flex items-center space-x-2 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-[13px] font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
             <span>Actualizar</span>
           </button>
           <button
             onClick={() => setFormTarget("new")}
-            className="flex items-center space-x-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+            className="flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-blue-700"
           >
             <Plus size={14} />
-            <span>Nuevo Aviso</span>
+            <span>Nuevo aviso</span>
           </button>
         </div>
       </div>
@@ -137,102 +141,92 @@ const AvisosView = () => {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <div className="relative flex-1 min-w-[200px]">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-80">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar por título..."
-            className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-200"
+            placeholder="Buscar por título…"
+            className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-[13px] text-gray-900 focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
           />
         </div>
-        <select
-          value={filtroRol}
-          onChange={(e) => setFiltroRol(e.target.value)}
-          className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-200"
-        >
+        <select value={filtroRol} onChange={(e) => setFiltroRol(e.target.value)} className={selectClass}>
           <option value="">Todos los roles</option>
           {Object.entries(ROL_LABELS).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
-        <select
-          value={filtroCanal}
-          onChange={(e) => setFiltroCanal(e.target.value)}
-          className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-200"
-        >
+        <select value={filtroCanal} onChange={(e) => setFiltroCanal(e.target.value)} className={selectClass}>
           <option value="">Todos los canales</option>
           {Object.entries(CANAL_LABELS).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
-        <select
-          value={filtroEstado}
-          onChange={(e) => setFiltroEstado(e.target.value)}
-          className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-200"
-        >
+        <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className={selectClass}>
           <option value="">Todos los estados</option>
           {Object.entries(ESTADO_LABELS).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
         </select>
-        <label className="flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300">
+        <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-[13px] text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
           <input type="checkbox" checked={soloActivos} onChange={(e) => setSoloActivos(e.target.checked)} />
           Solo activos
         </label>
+        <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
+          {avisosFiltrados.length} aviso{avisosFiltrados.length === 1 ? "" : "s"}
+        </span>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead className="bg-gray-50 dark:bg-gray-900/50">
+          <table className="w-full">
+            <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Título</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Roles</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Canales</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Recurrencia</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Próxima ejecución</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Última ejecución</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Creado por</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Estado</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"></th>
+                {["Título", "Roles", "Canales", "Recurrencia", "Próxima ejecución", "Última ejecución", "Creado por", "Estado", ""].map((h) => (
+                  <th key={h} className="whitespace-nowrap px-4 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-400">{h}</th>
+                ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+            <tbody className="divide-y divide-gray-100 bg-white dark:divide-gray-700/70 dark:bg-gray-800">
               {avisosFiltrados.map((aviso) => (
-                <tr key={aviso.id} className="hover:bg-gray-50 dark:hover:bg-gray-900/40">
-                  <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100 font-medium max-w-xs truncate" title={aviso.titulo}>
+                <tr
+                  key={aviso.id}
+                  className={`transition-colors hover:bg-gray-50/70 dark:hover:bg-gray-700/50 ${
+                    formTarget && formTarget !== "new" && formTarget.id === aviso.id ? "bg-blue-50/70 dark:bg-blue-900/20" : ""
+                  }`}
+                >
+                  <td className="max-w-xs truncate px-4 py-2.5 text-[13px] font-medium text-gray-900 dark:text-gray-100" title={aviso.titulo}>
                     <span className="inline-flex items-center gap-1.5">
                       {aviso.mediaUrl && <ImageIcon size={12} className="text-gray-400 flex-shrink-0" titleAccess="Tiene imagen adjunta" />}
                       {aviso.titulo}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-[13px] text-gray-700 dark:text-gray-300">
                     {(aviso.rolesDestino || []).map((r) => ROL_LABELS[r] || r).join(", ")}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
+                  <td className="whitespace-nowrap px-4 py-2.5">
                     <div className="flex items-center gap-1.5">
                       {aviso.enviarApp && <Smartphone size={14} className="text-blue-500" titleAccess="App" />}
                       {aviso.enviarWhatsapp && <MessageCircle size={14} className="text-emerald-500" titleAccess="WhatsApp" />}
                       {aviso.enviarEmail && <Mail size={14} className="text-amber-500" titleAccess="Email" />}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-[13px] text-gray-700 dark:text-gray-300">
                     {aviso.esRecurrente ? `Recurrente (${aviso.frecuencia})` : "Única vez"}
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-[13px] text-gray-700 dark:text-gray-300">
                     {formatDateTime(aviso.proximaEjecucion)}
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-[13px] text-gray-700 dark:text-gray-300">
                     {formatDateTime(aviso.ultimaEjecucion)}
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-[13px] text-gray-700 dark:text-gray-300">
                     {aviso.creadoPorNombre || "-"}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                  <td className="whitespace-nowrap px-4 py-2.5">
+                    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
                       !aviso.activo
                         ? "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400"
                         : aviso.estado === "enviado"
@@ -242,35 +236,35 @@ const AvisosView = () => {
                       {!aviso.activo ? "Desactivado" : aviso.estado === "enviado" ? "Enviado" : "Programado"}
                     </span>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <div className="flex items-center gap-1.5">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right text-sm">
+                    <div className="flex items-center justify-end gap-1">
                       <button
                         onClick={() => setFormTarget(aviso)}
-                        className="flex items-center gap-1 text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900/40"
+                        className="rounded-md p-1.5 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
                         title="Editar aviso"
+                        aria-label="Editar aviso"
                       >
-                        <Pencil size={11} />
-                        Editar
+                        <Pencil size={14} className="text-gray-500 dark:text-gray-300" />
                       </button>
                       {(aviso.estado === "enviado" || aviso.esRecurrente) && (
                         <button
                           onClick={() => handleReenviar(aviso)}
                           disabled={reenviandoId === aviso.id}
-                          className="flex items-center gap-1 text-xs px-2 py-1 rounded border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 disabled:opacity-50"
+                          className="rounded-md p-1.5 transition-colors hover:bg-blue-50 disabled:opacity-50 dark:hover:bg-gray-700"
                           title="Reenviar aviso"
+                          aria-label="Reenviar aviso"
                         >
-                          <Send size={11} />
-                          Reenviar
+                          <Send size={14} className="text-blue-600 dark:text-blue-400" />
                         </button>
                       )}
                       {aviso.activo && (
                         <button
                           onClick={() => handleDesactivar(aviso.id)}
-                          className="flex items-center gap-1 text-xs px-2 py-1 rounded border border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-900/30"
+                          className="rounded-md p-1.5 transition-colors hover:bg-rose-50 dark:hover:bg-gray-700"
                           title="Desactivar aviso"
+                          aria-label="Desactivar aviso"
                         >
-                          <Ban size={11} />
-                          Desactivar
+                          <Ban size={14} className="text-rose-600 dark:text-rose-400" />
                         </button>
                       )}
                     </div>
@@ -279,14 +273,17 @@ const AvisosView = () => {
               ))}
               {!loading && avisosFiltrados.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                    {avisos.length === 0 ? "No hay avisos creados todavía." : "Ningún aviso coincide con los filtros."}
+                  <td colSpan={9} className="p-8 text-center text-[13px] text-gray-500 dark:text-gray-400">
+                    <div className="flex flex-col items-center gap-2">
+                      <Bell size={20} className="text-gray-300" />
+                      {avisos.length === 0 ? "No hay avisos creados todavía." : "Ningún aviso coincide con los filtros."}
+                    </div>
                   </td>
                 </tr>
               )}
               {loading && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                  <td colSpan={9} className="p-8 text-center text-[13px] text-gray-500 dark:text-gray-400">
                     Cargando...
                   </td>
                 </tr>

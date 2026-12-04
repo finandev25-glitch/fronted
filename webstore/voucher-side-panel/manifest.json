@@ -1,0 +1,69 @@
+{
+  "manifest_version": 3,
+  "name": "Voucher Side Panel",
+  "version": "1.3.0",
+  "description": "Panel lateral para ver el voucher y validar los datos del depósito junto a la banca por internet. Uso interno de JCH.",
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "tabs",
+    "scripting",
+    "activeTab",
+    "windows"
+  ],
+  "host_permissions": [
+    "https://*.gnfcio.easypanel.host/*",
+    "https://portal.tyresperu.com/*",
+    "https://www.bbvanetcash.pe/*",
+    "https://*.bbvanetcash.pe/*",
+    "https://www.tlcbcp.com/*",
+    "https://tlcbcp.com/*",
+    "https://*.tlcbcp.com/*",
+    "https://empresas.interbank.pe/*",
+    "https://*.interbank.pe/*",
+    "https://bancainternetempresas.scotiabank.com.pe/*",
+    "https://*.scotiabank.com.pe/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Abrir panel de vouchers",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.gnfcio.easypanel.host/*",
+        "https://portal.tyresperu.com/*",
+        "https://www.bbvanetcash.pe/*",
+        "https://*.bbvanetcash.pe/*",
+        "https://www.tlcbcp.com/*",
+        "https://tlcbcp.com/*",
+        "https://*.tlcbcp.com/*",
+        "https://empresas.interbank.pe/*",
+        "https://*.interbank.pe/*",
+        "https://bancainternetempresas.scotiabank.com.pe/*",
+        "https://*.scotiabank.com.pe/*"
+      ],
+      "js": [
+        "content-script.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

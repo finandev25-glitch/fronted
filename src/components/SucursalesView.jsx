@@ -139,170 +139,196 @@ const SucursalesView = ({ sucursales = [], empresas = [] }) => {
   };
 
   return (
-    <div className="h-full p-6 overflow-y-auto">
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Sucursales</h2>
-        <p className="text-gray-600 dark:text-gray-400">Personal agrupado por sucursal.</p>
+    <div className="h-full overflow-y-auto bg-gray-50 p-6 dark:bg-gray-900">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="mb-0.5 text-xs text-gray-400">
+            Configuración <span className="mx-1 text-gray-300">/</span>
+            <span className="font-medium text-gray-500 dark:text-gray-400">Sucursales</span>
+          </p>
+          <h2 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Sucursales</h2>
+          <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">Personal agrupado por sucursal.</p>
+        </div>
       </div>
 
-      <div className="mb-6 flex flex-col md:flex-row items-center gap-4">
-        <div className="relative flex-grow w-full md:w-auto">
-          <Search size={14} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-80">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
-            placeholder="Buscar por sucursal, nombre o teléfono..."
+            placeholder="Buscar por sucursal, nombre o teléfono…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200"
+            className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-[13px] text-gray-900 focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
           />
         </div>
         <select
           value={filterEmpresa}
           onChange={(e) => setFilterEmpresa(e.target.value)}
-          className="w-full md:w-auto border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200"
+          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-[13px] text-gray-900 focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
         >
-          <option value="all">Todas las Empresas</option>
+          <option value="all">Todas las empresas</option>
           {empresas.map((empresa) => (
             <option key={empresa.id} value={empresa.id}>{empresa.nombre}</option>
           ))}
         </select>
+        {!loading && !loadError && (
+          <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
+            {groups.length} sucursal(es) · {totalTrabajadores} trabajador(es)
+          </span>
+        )}
       </div>
 
-      {loading ? (
-        <div className="text-center p-10">
-          <Loader2 className="animate-spin inline-block text-gray-400" />
-        </div>
-      ) : loadError ? (
-        <div className="text-center p-6 text-sm text-red-600">{loadError}</div>
-      ) : groups.length === 0 ? (
-        <div className="text-center p-10 text-gray-500 dark:text-gray-400 flex flex-col items-center gap-2">
-          <Building2 size={22} className="text-gray-300" />
-          No se encontraron sucursales con personal.
-        </div>
-      ) : (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 items-start">
-            {groups.map(({ sucursal, workers }) => {
-              const hasWorkers = workers.length > 0;
-              const isOpen = openSucursalId === sucursal.id;
-              return (
-                <div
-                  key={sucursal.id}
-                  className={`rounded-xl border bg-white dark:bg-gray-800 overflow-hidden transition-colors ${
-                    isOpen
-                      ? 'border-indigo-300 dark:border-indigo-600 ring-1 ring-indigo-200 dark:ring-indigo-800'
-                      : 'border-gray-200 dark:border-gray-700'
-                  }`}
-                >
-                  {/* Fila compacta de la sucursal: al hacer clic abre el
-                      personal en una ventana flotante (ver modal más abajo). */}
-                  <button
-                    type="button"
-                    onClick={() => hasWorkers && openSucursal(sucursal.id)}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-left transition-colors ${
-                      hasWorkers
-                        ? 'hover:bg-gray-50 dark:hover:bg-gray-700/40 cursor-pointer'
-                        : 'cursor-default'
-                    }`}
-                  >
-                    <ChevronRight
-                      size={16}
-                      className={`flex-shrink-0 text-gray-400 ${hasWorkers ? '' : 'opacity-0'}`}
-                    />
-                    <div className="h-7 w-7 rounded-md bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-300 flex-shrink-0">
-                      <Building2 size={15} />
-                    </div>
-                    <span className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
-                      {sucursal.nombre}
-                    </span>
-                    <span
-                      className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium flex-shrink-0 ${
-                        hasWorkers
-                          ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
-                          : 'bg-gray-100 dark:bg-gray-700/60 text-gray-400 dark:text-gray-500'
-                      }`}
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50">
+              <tr>
+                {['Sucursal', 'Trabajadores', ''].map((h) => (
+                  <th key={h} className="px-4 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-400">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 bg-white dark:divide-gray-700/70 dark:bg-gray-800">
+              {loading ? (
+                <tr>
+                  <td colSpan="3" className="text-center p-8">
+                    <Loader2 className="animate-spin inline-block text-gray-400" />
+                  </td>
+                </tr>
+              ) : loadError ? null : (
+                groups.map(({ sucursal, workers }) => {
+                  const hasWorkers = workers.length > 0;
+                  const isOpen = openSucursalId === sucursal.id;
+                  return (
+                    // Fila de la sucursal: al hacer clic abre el personal en
+                    // un panel lateral (ver más abajo).
+                    <tr
+                      key={sucursal.id}
+                      onClick={() => hasWorkers && openSucursal(sucursal.id)}
+                      className={`transition-colors ${
+                        hasWorkers ? 'cursor-pointer hover:bg-gray-50/70 dark:hover:bg-gray-700/50' : 'cursor-default'
+                      } ${isOpen ? 'bg-blue-50/70 dark:bg-blue-900/20' : ''}`}
                     >
-                      <Users size={11} />
-                      {workers.length}
-                    </span>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+                      <td className="whitespace-nowrap px-4 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-indigo-100 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-300">
+                            <Building2 size={15} />
+                          </div>
+                          <span className="text-[13px] font-medium text-gray-900 dark:text-gray-100">{sucursal.nombre}</span>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-[13px]">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
+                            hasWorkers
+                              ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
+                              : 'bg-gray-100 dark:bg-gray-700/60 text-gray-400 dark:text-gray-500'
+                          }`}
+                        >
+                          <Users size={11} />
+                          {workers.length}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right text-sm">
+                        <div className="flex items-center justify-end gap-1">
+                          <span
+                            className={`rounded-md p-1.5 ${hasWorkers ? 'text-gray-500 dark:text-gray-300' : 'opacity-0'}`}
+                            title={hasWorkers ? 'Ver personal' : undefined}
+                          >
+                            <ChevronRight size={14} />
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+          {!loading && loadError && <div className="text-center p-4 text-sm text-red-600">{loadError}</div>}
+          {!loading && !loadError && groups.length === 0 && (
+            <div className="text-center p-8 text-gray-500 dark:text-gray-400 flex flex-col items-center gap-2">
+              <Building2 size={20} className="text-gray-300" />
+              No se encontraron sucursales con personal.
+            </div>
+          )}
+        </div>
+      </div>
 
-          <p className="text-xs text-gray-400 dark:text-gray-500 pt-3">
-            {groups.length} sucursal(es) · {totalTrabajadores} trabajador(es)
-          </p>
-        </>
-      )}
-
-      {/* Ventana flotante con el personal de la sucursal seleccionada. */}
+      {/* Panel lateral con el personal de la sucursal seleccionada (maqueta
+          de Configuración): se abre a la derecha y deja la lista visible
+          detrás. Clic en el fondo o Escape = cerrar. */}
       <AnimatePresence>
         {openGroup && (
-          <motion.div
+          <div
             key="sucursal-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
-            onClick={(e) => {
+            className="fixed inset-0 z-[70] flex justify-end bg-black/20"
+            onMouseDown={(e) => {
               if (e.target === e.currentTarget) closeSucursal();
             }}
           >
             <motion.div
               key="sucursal-panel"
-              initial={{ opacity: 0, scale: 0.95, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 8 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
-              className="w-full max-w-md max-h-[80vh] bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden"
+              initial={{ x: 40, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: 40, opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="flex h-full w-full max-w-md flex-col border-l border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800"
             >
-              <div className="flex items-center gap-3 px-4 py-3.5 border-b border-gray-100 dark:border-gray-700 bg-gradient-to-r from-indigo-50 to-white dark:from-indigo-900/20 dark:to-gray-800">
-                <div className="h-9 w-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-300 flex-shrink-0">
-                  <Building2 size={17} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
-                    {openGroup.sucursal.nombre}
-                  </h3>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                    <Users size={11} />
-                    {openGroup.workers.length} trabajador(es)
-                  </p>
+              <div className="flex items-start justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-300">
+                    <Building2 size={17} />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="truncate text-[15px] font-semibold text-gray-900 dark:text-gray-100">
+                      {openGroup.sucursal.nombre}
+                    </h2>
+                    <p className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                      <Users size={11} />
+                      {openGroup.workers.length} trabajador(es)
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={closeSucursal}
                   aria-label="Cerrar"
-                  className="flex-shrink-0 p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:text-gray-200 dark:hover:bg-gray-700 transition-colors"
+                  className="flex-shrink-0 rounded-full p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700"
                 >
-                  <X size={16} />
+                  <X className="h-5 w-5 text-gray-500 dark:text-gray-400" />
                 </button>
               </div>
 
-              <ul className="overflow-y-auto flex-1 divide-y divide-gray-100 dark:divide-gray-700/60">
+              <ul className="flex-1 divide-y divide-gray-100 overflow-y-auto px-5 py-2 dark:divide-gray-700/60">
                 {openGroup.workers.map((trabajador) => (
-                  <li
-                    key={trabajador.id}
-                    className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
-                  >
-                    <div className="h-8 w-8 rounded-full bg-blue-200 dark:bg-blue-900/50 flex items-center justify-center text-blue-700 dark:text-blue-300 font-bold text-[11px] flex-shrink-0">
+                  <li key={trabajador.id} className="flex items-center gap-3 py-2.5">
+                    <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-[11px] font-semibold text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
                       {getInitials(trabajador.nombre)}
                     </div>
-                    <span className="flex-grow text-sm text-gray-800 dark:text-gray-200 truncate">
+                    <span className="flex-grow truncate text-[13px] font-medium text-gray-900 dark:text-gray-100">
                       {trabajador.nombre}
                     </span>
-                    <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
+                    <span className="flex flex-shrink-0 items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                       <Phone size={11} className="text-gray-400" />
                       {trabajador.telefono_origen || '—'}
                     </span>
                   </li>
                 ))}
               </ul>
+
+              <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3 dark:border-gray-700 dark:bg-gray-900/50">
+                <button
+                  type="button"
+                  onClick={closeSucursal}
+                  className="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 font-medium text-sm dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
+                >
+                  Cerrar
+                </button>
+              </div>
             </motion.div>
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>

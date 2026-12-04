@@ -36,13 +36,16 @@ export const DepositFormPanel = ({
   const vFecha = campoVerificacion(verificacionOcr, "fecha_deposito");
   return (
     <>
-                  <h4 className="text-base font-semibold text-gray-800 dark:text-zinc-200 mb-2">
-                    Datos Editables del Depósito
-                  </h4>
+                  <div className="mb-3 flex items-baseline justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">
+                      Datos del depósito
+                    </h4>
+                    <span className="text-xs text-gray-500 dark:text-zinc-400">Editables antes de confirmar</span>
+                  </div>
 
-                  <div className="grid grid-cols-6 gap-3 mb-4">
+                  <div className="grid grid-cols-6 gap-x-3 gap-y-3 mb-2">
                     {/* Fila 1: Empresa (ancho completo) */}
-                    <div className="col-span-6">
+                    <div className="col-span-6 sm:col-span-3">
                       <FormRow icon={Building} label="Empresa" required>
                         <select
                           id="field-empresa_id"
@@ -52,7 +55,7 @@ export const DepositFormPanel = ({
                           disabled={
                             isFieldsOnlyEdit ? false : isFullEditDisabled
                           }
-                          className={`w-full border rounded-lg px-3 py-2 focus:ring-2 text-base disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${
+                          className={`w-full border rounded-lg px-3 py-2 focus:ring-2 text-sm disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${
                             !editableData.empresa_id
                               ? "bg-red-50 border-red-300 dark:bg-red-900/20 dark:border-red-700"
                               : "border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-700 focus:ring-blue-500 dark:focus:ring-blue-400"
@@ -69,7 +72,7 @@ export const DepositFormPanel = ({
                     </div>
 
                     {/* Fila 2: Banco (3 cols) + Anexo (3 cols) */}
-                    <div className="col-span-3">
+                    <div className="col-span-6 sm:col-span-3">
                       <FormRow icon={CreditCard} label="Banco" required>
                         <select
                           id="field-banco_id"
@@ -79,7 +82,7 @@ export const DepositFormPanel = ({
                           disabled={
                             isFieldsOnlyEdit ? false : isFullEditDisabled
                           }
-                          className={`w-full border rounded-lg px-3 py-2 focus:ring-2 font-mono text-base disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${
+                          className={`w-full border rounded-lg px-3 py-2 focus:ring-2 font-mono text-sm disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${
                             !editableData.banco_id
                               ? "bg-red-50 border-red-300 dark:bg-red-900/20 dark:border-red-700"
                               : "border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-700 focus:ring-blue-500 dark:focus:ring-blue-400"
@@ -94,7 +97,7 @@ export const DepositFormPanel = ({
                         </select>
                       </FormRow>
                     </div>
-                    <div className="col-span-3">
+                    <div className="col-span-6 sm:col-span-3">
                       <FormRow icon={Hash} label="Anexo" required>
                         <select
                           id="field-anexo"
@@ -102,7 +105,7 @@ export const DepositFormPanel = ({
                           value={editableData.anexo}
                           onChange={handleChange}
                           disabled={isFieldsOnlyEdit ? false : isFullEditDisabled}
-                          className={`w-full border rounded-lg px-3 py-2 focus:ring-2 font-mono text-base disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${
+                          className={`w-full border rounded-lg px-3 py-2 focus:ring-2 font-mono text-sm disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${
                             !editableData.anexo
                               ? "bg-red-50 border-red-300 dark:bg-red-900/20 dark:border-red-700"
                               : "border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-700 focus:ring-blue-500 dark:focus:ring-blue-400"
@@ -123,7 +126,7 @@ export const DepositFormPanel = ({
                     </div>
 
                     {/* Fila 3: Fecha Depósito (ancho completo) */}
-                    <div className="col-span-6">
+                    <div className="col-span-6 sm:col-span-3">
                       <FormRow icon={Calendar} label="Fecha Depósito">
                         <input
                           type="date"
@@ -134,7 +137,7 @@ export const DepositFormPanel = ({
                             isFieldsOnlyEdit ? true : isFullEditDisabled
                           }
                           title={motivoVisible(vFecha) || undefined}
-                          className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 text-base disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${claseSegunAccion(vFecha?.accion)}`}
+                          className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 text-sm disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${claseSegunAccion(vFecha?.accion)}`}
                         />
                         {motivoVisible(vFecha) && (
                           <p className="mt-1 flex items-center gap-1 text-[9px] leading-tight text-gray-600 dark:text-zinc-400">
@@ -156,7 +159,7 @@ export const DepositFormPanel = ({
                         deposit.numero_operacion (lo que tipeo el solicitante) sigue
                         siendo el que precarga este campo por defecto -- ver
                         useDepositForm.js -- solo se dejo de mostrar por separado. */}
-                    <div className="col-span-6">
+                    <div className="col-span-6 sm:col-span-3">
                       <FormRow icon={Hash} label="Número de operación">
                         <input
                           type="text"
@@ -166,14 +169,14 @@ export const DepositFormPanel = ({
                           disabled={
                             isFieldsOnlyEdit ? true : isFullEditDisabled
                           }
-                          className={`w-full px-3 py-2 border rounded-lg focus:ring-2 font-mono transition-colors duration-200 text-lg disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${nroOperacionClasses}`}
+                          className={`w-full px-3 py-2 border rounded-lg focus:ring-2 font-mono transition-colors duration-200 text-base font-semibold disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${nroOperacionClasses}`}
                           placeholder="pega la operacion segun la web del banco"
                         />
                       </FormRow>
                     </div>
 
                     {/* Fila 5: Importe (3 cols) + Moneda (3 cols) */}
-                    <div className="col-span-3">
+                    <div className="col-span-6 sm:col-span-3">
                       <FormRow icon={DollarSign} label="Importe">
                         <input
                           type="number"
@@ -184,7 +187,7 @@ export const DepositFormPanel = ({
                             isFieldsOnlyEdit ? true : isFullEditDisabled
                           }
                           title={motivoVisible(vMonto) || undefined}
-                          className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 font-mono text-lg font-bold text-right disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${claseSegunAccion(vMonto?.accion)}`}
+                          className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 font-mono text-base font-semibold text-right disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${claseSegunAccion(vMonto?.accion)}`}
                           placeholder="0.00"
                           step="0.01"
                         />
@@ -196,7 +199,7 @@ export const DepositFormPanel = ({
                         )}
                       </FormRow>
                     </div>
-                    <div className="col-span-3">
+                    <div className="col-span-6 sm:col-span-3">
                       <FormRow icon={DollarSign} label="Moneda" required>
                         <select
                           id="field-moneda"
@@ -207,7 +210,7 @@ export const DepositFormPanel = ({
                             isFieldsOnlyEdit ? true : isFullEditDisabled
                           }
                           title={motivoVisible(vMoneda) || undefined}
-                          className={`w-full border rounded-lg px-3 py-2 focus:ring-2 text-lg disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${
+                          className={`w-full border rounded-lg px-3 py-2 focus:ring-2 text-sm disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${
                             !selectedMoneda
                               ? "bg-red-50 border-red-300 dark:bg-red-900/20 dark:border-red-700"
                               : claseSegunAccion(vMoneda?.accion)
@@ -227,7 +230,7 @@ export const DepositFormPanel = ({
                     </div>
 
                     {/* Fila 6: Cliente (ancho completo) */}
-                    <div className="col-span-6">
+                    <div className="col-span-6 sm:col-span-3">
                       <FormRow icon={User} label="Cliente">
                         <input
                           type="text"
@@ -237,7 +240,7 @@ export const DepositFormPanel = ({
                           disabled={
                             isFieldsOnlyEdit ? true : isFullEditDisabled
                           }
-                          className="w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 text-base disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400"
+                          className="w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 text-sm disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400"
                           placeholder="Nombre del cliente"
                         />
                       </FormRow>
@@ -259,7 +262,7 @@ export const DepositFormPanel = ({
                               value={editableData.numero_tarjeta}
                               onChange={handleChange}
                               disabled={isFieldsOnlyEdit ? false : isFullEditDisabled}
-                              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 font-mono text-base disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${
+                              className={`w-full px-3 py-2 border rounded-lg focus:ring-2 font-mono text-sm disabled:bg-gray-100 dark:disabled:bg-zinc-700/50 dark:disabled:text-zinc-400 ${
                                 !editableData.numero_tarjeta
                                   ? "bg-red-50 border-red-300 dark:bg-red-900/20 dark:border-red-700"
                                   : "border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-700 focus:ring-blue-500 dark:focus:ring-blue-400"

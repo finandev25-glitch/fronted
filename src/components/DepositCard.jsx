@@ -1,8 +1,5 @@
 import React, { useState, useEffect, memo } from "react";
 import {
-  Building2,
-  User,
-  Phone,
   MessageSquare,
   Clock,
   Hourglass,
@@ -95,8 +92,8 @@ const DepositCard = ({
   // un estado "en_validacion" real. getKanbanBucket lo deriva (procesado +
   // validado_por, o procesado antiguo) para que la card tome el color correcto.
   const effectiveEstado = getKanbanBucket(deposit);
-
   const statusStyles = getStatusInfo(effectiveEstado);
+
 
   const companyLogo = deposit.empresa ? getCompanyLogo(deposit.empresa) : null;
   const currencyBadge = getCurrencyBadge(deposit.moneda);
@@ -141,35 +138,49 @@ const DepositCard = ({
       ? String(deposit.observaciones || deposit.motivo_rechazo || "").trim()
       : "";
 
+  // Colores de siempre: borde izquierdo + degradado del estado, y los casos
+  // especiales (riesgo, pago con link, regularizar, antiguo) con su tono.
+  const surfaceClass = `border-gray-200 dark:border-zinc-700/80 border-l-4 ${
+    isRiesgo
+      ? "border-l-red-600 bg-gradient-to-br from-red-100 to-rose-50 dark:from-red-950/50 dark:to-rose-950/30"
+      : isPagoConLink
+        ? "border-l-teal-500 bg-gradient-to-br from-teal-100 to-cyan-50 dark:from-teal-950/50 dark:to-cyan-950/30"
+        : isRegularizar
+          ? "border-l-purple-500 bg-gradient-to-br from-purple-100 to-violet-50 dark:from-purple-950/50 dark:to-violet-950/30"
+          : isOldDeposit
+            ? "border-l-orange-500 bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-900/20 dark:to-amber-900/20 ring-1 ring-orange-300 dark:ring-orange-500/40"
+            : `${statusStyles.borderColor} ${statusStyles.gradient} ${statusStyles.shadow}`
+  }`;
+
+  const registeredTime = deposit.fecha_registro
+    ? new Date(deposit.fecha_registro).toLocaleTimeString("es-PE", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        timeZone: "America/Lima",
+      })
+    : "";
+  const phone = deposit.trabajador?.telefono_origen
+    ? deposit.trabajador.telefono_origen.startsWith("51")
+      ? deposit.trabajador.telefono_origen.slice(2)
+      : deposit.trabajador.telefono_origen
+    : "";
+  const personLine = [deposit.sucursal?.nombre, deposit.trabajador?.nombre].filter(Boolean).join(" · ") || "N/A";
+
   return (
     <div
       onClick={() => onClick?.(deposit)}
-      className={`relative rounded-xl border border-gray-200 dark:border-zinc-700/80 border-l-4 ${
-        isRiesgo
-          ? "border-l-red-600 bg-gradient-to-br from-red-100 to-rose-50 dark:from-red-950/50 dark:to-rose-950/30 shadow-red-300/60 dark:shadow-red-900/50"
-          : isPagoConLink
-            ? "border-l-teal-500 bg-gradient-to-br from-teal-100 to-cyan-50 dark:from-teal-950/50 dark:to-cyan-950/30 shadow-md dark:shadow-black/30 hover:shadow-lg hover:shadow-teal-500/50 dark:hover:shadow-teal-400/40"
-            : isRegularizar
-              ? "border-l-purple-500 bg-gradient-to-br from-purple-100 to-violet-50 dark:from-purple-950/50 dark:to-violet-950/30 shadow-purple-200/50 dark:shadow-purple-900/40"
-              : isOldDeposit
-                ? "border-l-orange-500 bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-900/20 dark:to-amber-900/20 shadow-orange-200/50 dark:shadow-orange-900/30"
-                : `${statusStyles.borderColor} ${statusStyles.gradient} ${statusStyles.shadow}`
-      } px-3.5 py-2.5 transition-all duration-300 cursor-pointer flex flex-col h-full ${
-        isRiesgo
-          ? "danger-blink ring-2 ring-red-400 dark:ring-red-600"
-          : isOldDeposit
-            ? "ring-1 ring-orange-300 dark:ring-orange-500/40"
-            : ""
+      className={`relative flex h-full cursor-pointer flex-col rounded-xl border px-3.5 py-3 transition-all duration-300 ${surfaceClass} ${
+        isRiesgo ? "danger-blink ring-2 ring-red-400 dark:ring-red-600" : ""
       } ${
         isSelected
           ? "ring-2 ring-emerald-300 shadow-[0_0_0_1px_rgba(34,197,94,0.18),0_0_22px_rgba(34,197,94,0.35)] dark:ring-emerald-400 dark:shadow-[0_0_0_1px_rgba(74,222,128,0.22),0_0_24px_rgba(74,222,128,0.28)]"
           : ""
       }`}
     >
-      {/* Header: logo empresa, banco | fecha/hora y tiempo transcurrido */}
-      <div className="flex items-center justify-between gap-3 mb-2">
-        <div className="flex items-center space-x-2 min-w-0 overflow-hidden">
-          {/* Empresa: logo circular si existe, si no las iniciales */}
+      {/* Fila 1: empresa | banco */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           {deposit.empresa &&
             (companyLogo ? (
               <img
@@ -177,170 +188,104 @@ const DepositCard = ({
                 alt={deposit.empresa.nombre}
                 title={`Empresa: ${deposit.empresa.nombre}`}
                 loading="lazy"
-                className="h-12 w-12 flex-shrink-0 rounded-full border border-gray-200 bg-white object-contain p-0.5 shadow-sm dark:border-zinc-600 dark:bg-white"
+                className="h-6 w-6 flex-shrink-0 rounded-full border border-gray-200 bg-white object-contain p-px dark:border-zinc-600"
               />
-            ) : (
-              <span
-                className="px-2.5 py-1.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-sm font-semibold rounded-lg border border-blue-200 dark:border-blue-700 flex-shrink-0"
-                title={`Empresa: ${deposit.empresa.nombre}`}
-              >
-                {deposit.empresa.nombre
-                  .split(" ")
-                  .filter((word) => word.length > 2) // Filtrar palabras cortas como "SA", "DE", "LA"
-                  .map((word) => word.charAt(0))
-                  .join("")
-                  .substring(0, 4) // Máximo 4 caracteres
-                  .toUpperCase()}
-              </span>
-            ))}
-          {/* Banco */}
-          <span
-            className={`px-3 py-1.5 text-sm font-semibold rounded-lg border truncate ${getBankBadgeClassName(deposit.banco)}`}
-            title={deposit.banco?.abreviatura}
-          >
-            {deposit.banco?.abreviatura || "N/A"}
+            ) : null)}
+          <span className="truncate text-[13px] text-gray-500 dark:text-zinc-400" title={deposit.empresa?.nombre}>
+            {deposit.empresa?.nombre || "Sin empresa"}
           </span>
         </div>
-        <div className="flex items-center space-x-2.5 flex-shrink-0">
-          <div className="flex items-center space-x-1 text-xs text-gray-500 dark:text-zinc-400">
-            <Clock size={13} className={statusStyles.iconColor} />
-            <span className="font-medium">
-              {formatShortDateFromDateOnly(deposit.fecha_solo_date)}{" "}
-              {new Date(deposit.fecha_registro).toLocaleTimeString("es-PE", {
-                hour: "2-digit",
-                minute: "2-digit",
-                hour12: false,
-                timeZone: "America/Lima"
-              })}
-            </span>
-          </div>
-          <div
-            className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold whitespace-nowrap ${urgencyBadgeClasses}`}
-            title={
-              urgencyApplies
-                ? "Tiempo en espera de validación"
-                : "Tiempo transcurrido desde el registro"
-            }
+        <span
+          className={`flex-shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold ${getBankBadgeClassName(deposit.banco)}`}
+          title={deposit.banco?.nombre || deposit.banco?.abreviatura}
+        >
+          {deposit.banco?.abreviatura || "N/A"}
+        </span>
+      </div>
+
+      {/* Fila 2: monto + moneda */}
+      <div className="mt-2.5 flex items-center gap-2">
+        <p className="truncate text-xl font-bold leading-tight tabular-nums text-gray-900 dark:text-zinc-100">
+          {(deposit.monto || 0).toLocaleString("es-ES", { minimumFractionDigits: 2 })}
+        </p>
+        <span className={`rounded-md border px-1.5 py-0.5 text-[11px] font-bold ${currencyBadge.className}`}>
+          {currencyBadge.label}
+        </span>
+      </div>
+
+      {/* Fila 3: operación · fecha | hora de recepción */}
+      <div className="mt-1 flex items-center justify-between gap-2 text-[13px] text-gray-500 dark:text-zinc-400">
+        <span className="truncate">
+          Op. {deposit.numero_operacion || "N/A"} · {formatDate(deposit.fecha_deposito)}
+        </span>
+        {registeredTime && (
+          <span
+            className="flex flex-shrink-0 items-center gap-1"
+            title={`Recibido ${formatShortDateFromDateOnly(deposit.fecha_solo_date)} ${registeredTime}`}
           >
-            <Hourglass size={12} />
-            <span>{elapsedTime}</span>
-          </div>
-        </div>
+            <Clock size={11} className={statusStyles.iconColor} />
+            {registeredTime}
+          </span>
+        )}
       </div>
 
-      {/* Main Content */}
-      <div className="flex-grow">
-        {/* Operación/Fecha & Monto */}
-        <div className="mb-2 flex items-center justify-between border-t border-gray-100 dark:border-zinc-700 pt-2">
-          <div className="flex flex-col text-sm text-gray-600 dark:text-zinc-300 gap-0.5 min-w-0">
-            <span className="truncate">Op&nbsp;&nbsp;&nbsp;: {deposit.numero_operacion || "N/A"}</span>
-            <span className="truncate">
-              Fecha: {formatDate(deposit.fecha_deposito)}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <p className="text-2xl font-bold text-gray-900 dark:text-zinc-100 truncate">
-              {(deposit.monto || 0).toLocaleString("es-ES", {
-                minimumFractionDigits: 2,
-              })}
-            </p>
+      {/* Fila 4: sucursal · trabajador | validador, candado y tiempo */}
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-gray-100 pt-2 text-[13px] dark:border-zinc-700">
+        <span
+          className="min-w-0 truncate text-gray-700 dark:text-zinc-300"
+          title={phone ? `${personLine} · Tel. ${phone}` : personLine}
+        >
+          {personLine}
+        </span>
+        <div className="flex flex-shrink-0 items-center gap-1.5">
+          {deposit.validado_por_usuario?.nombre && (
             <span
-              className={`rounded-md border px-1.5 py-0.5 text-xs font-bold ${currencyBadge.className}`}
+              className="rounded bg-blue-50 px-1.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
+              title={`Por: ${deposit.validado_por_usuario.nombre}`}
             >
-              {currencyBadge.label}
+              {getUserInitials(deposit.validado_por_usuario.nombre)}
             </span>
-          </div>
-        </div>
-
-        {/* Sucursal + Trabajador (izquierda) | Validador (abajo derecha) */}
-        <div className="flex items-center justify-between gap-3 text-sm text-gray-600 dark:text-zinc-300 border-t border-gray-100 dark:border-zinc-700 pt-2">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
-            <div className="flex items-center space-x-2 overflow-hidden min-w-0">
-              <Building2
-                size={13}
-                className="text-gray-400 dark:text-zinc-500 flex-shrink-0"
-              />
-              <span className="truncate font-semibold" title={deposit.sucursal?.nombre}>
-                {deposit.sucursal?.nombre || "N/A"}
-              </span>
-            </div>
-            <div className="flex items-center space-x-2 overflow-hidden min-w-0">
-              <User
-                size={13}
-                className="text-gray-400 dark:text-zinc-500 flex-shrink-0"
-              />
-              <span className="truncate" title={deposit.trabajador?.nombre}>
-                {deposit.trabajador?.nombre || "N/A"}
-              </span>
-              {deposit.trabajador?.telefono_origen && (
-                <span className="flex items-center text-xs text-gray-500 dark:text-zinc-400 flex-shrink-0">
-                  <Phone size={11} className="mr-1" />
-                  <span className="font-mono">
-                    {deposit.trabajador.telefono_origen.startsWith('51')
-                      ? deposit.trabajador.telefono_origen.slice(2)
-                      : deposit.trabajador.telefono_origen}
-                  </span>
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Usuario que validó (iniciales), abajo a la derecha. Se muestra
-              siempre que exista validado_por_usuario (tomado, confirmado o
-              rechazado). No se gatea por estado porque el backend real usa
-              procesado/confirmado/rechazado y nunca "en_validacion". */}
-          {(deposit.validado_por_usuario?.nombre || lockRemainingMs !== null) && (
-            <div className="flex flex-col items-end gap-1 flex-shrink-0">
-              {deposit.validado_por_usuario?.nombre && (
-                <div
-                  className="h-10 w-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 font-bold text-xs ring-1 ring-white shadow-sm dark:ring-zinc-800"
-                  title={`Por: ${deposit.validado_por_usuario.nombre}`}
-                >
-                  {getUserInitials(deposit.validado_por_usuario.nombre)}
-                </div>
-              )}
-              {lockRemainingMs !== null && (
-                <div
-                  className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap ${
-                    lockRemainingMs <= 60000
-                      ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"
-                      : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
-                  }`}
-                  title="Se libera automáticamente si nadie lo confirma en 4 minutos"
-                >
-                  <Hourglass size={10} />
-                  {formatLockRemaining(lockRemainingMs)}
-                </div>
-              )}
-            </div>
           )}
-        </div>
-
-        <div className="grid grid-cols-1 gap-y-1.5 text-sm text-gray-600 dark:text-zinc-300">
-          {/* Quién rechazó ya lo muestra el avatar de iniciales de arriba
-              (validado_por_usuario) -- alcanza con eso, sin repetirlo acá
-              como texto. Esta sección queda solo para el motivo. */}
-          {rejectedObservation && deposit.estado === "rechazado" && (
-            <div
-              className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-[11px] text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200 mt-1.5"
-              title={rejectedObservation}
+          {lockRemainingMs !== null && (
+            <span
+              className={`flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold ${
+                lockRemainingMs <= 60000
+                  ? "bg-red-50 text-red-700 dark:bg-red-900/40 dark:text-red-300"
+                  : "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+              }`}
+              title="Se libera automáticamente si nadie lo confirma en 4 minutos"
             >
-              <MessageSquare size={10} className="mt-0.5 flex-shrink-0" />
-              <span className="min-w-0 truncate">
-                Obs: {rejectedObservation}
-              </span>
-            </div>
+              <Hourglass size={10} />
+              {formatLockRemaining(lockRemainingMs)}
+            </span>
           )}
+          <span
+            className={`flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-bold whitespace-nowrap ${urgencyBadgeClasses}`}
+            title={urgencyApplies ? "Tiempo en espera de validación" : "Tiempo transcurrido desde el registro"}
+          >
+            <Hourglass size={11} />
+            {elapsedTime}
+          </span>
         </div>
       </div>
 
-      {/* Indicador de peligro (riesgo): ícono + "Revisar" abajo a la derecha */}
+      {rejectedObservation && deposit.estado === "rechazado" && (
+        <div
+          className="mt-2 flex items-start gap-1.5 text-[13px] text-red-700 dark:text-red-300"
+          title={rejectedObservation}
+        >
+          <MessageSquare size={11} className="mt-0.5 flex-shrink-0" />
+          <span className="min-w-0 truncate">{rejectedObservation}</span>
+        </div>
+      )}
+
+      {/* Indicador de peligro (riesgo) */}
       {isRiesgo && (
         <div
-          className="absolute bottom-1.5 right-1.5 z-10 flex items-center gap-1 rounded-full bg-red-600 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-md ring-2 ring-white dark:ring-zinc-900"
+          className="absolute -top-2 right-2 z-10 flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white ring-2 ring-white dark:ring-zinc-900"
           title="Depósito con riesgo: revisar"
         >
-          <AlertTriangle size={12} />
+          <AlertTriangle size={11} />
           <span>Revisar</span>
         </div>
       )}

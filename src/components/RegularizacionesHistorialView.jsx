@@ -12,7 +12,7 @@ import RegularizeImageModal from "../features/deposits/components/RegularizeImag
 import { useToast } from "./ToastProvider.jsx";
 import VoucherModal from "./VoucherModal.jsx";
 import { toLocalISOString } from "../utils/dateFormatters";
-import { Download, Search, RefreshCw, History, Image as ImageIcon, UploadCloud, ChevronLeft, ChevronRight } from "lucide-react";
+import { Download, Search, RefreshCw, Image as ImageIcon, UploadCloud, ChevronLeft, ChevronRight } from "lucide-react";
 
 // Antes la vista traía TODO el historial en la primera carga y la tabla
 // crecía sin tope día a día. Ahora arranca con los últimos DEFAULT_DIAS días
@@ -258,30 +258,61 @@ const RegularizacionesHistorialView = ({ empresas = [] }) => {
     );
   }
 
+  // Indicadores (maqueta): sobre lo cargado en pantalla.
+  const kpis = useMemo(() => {
+    let pendientes = 0;
+    let resueltos = 0;
+    let montoPen = 0;
+    let montoUsd = 0;
+    for (const r of filteredRows) {
+      if (r.accion === "marcado") pendientes += 1;
+      if (r.accion === "resuelto") {
+        resueltos += 1;
+        if (r.moneda === "USD") montoUsd += Number(r.monto) || 0;
+        else montoPen += Number(r.monto) || 0;
+      }
+    }
+    return { pendientes, resueltos, montoPen, montoUsd };
+  }, [filteredRows]);
+
+  const ACCION_TABS = [
+    { value: "all", label: "Todos" },
+    { value: "marcado", label: "Pendiente" },
+    { value: "resuelto", label: "Resuelto" },
+    { value: "desmarcado", label: "Desmarcado" },
+  ];
+  const inputCls =
+    "rounded-lg border border-gray-300 bg-white px-3 py-2 text-[13px] text-gray-900 focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:focus:ring-blue-400";
+  const th = "px-4 py-2.5 text-left text-xs font-medium text-gray-500 dark:text-gray-400";
+  const td = "px-4 py-3 align-middle text-[13px] text-gray-700 dark:text-gray-300";
+  const voucherBtn =
+    "flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors";
+
   return (
-    <div className="h-full p-6 overflow-y-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="h-full overflow-y-auto bg-gray-50 p-6 dark:bg-gray-900">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-            <History size={20} />
-            Historial de Regularizaciones
+          <h2 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">
+            Historial de regularizaciones
           </h2>
-          <p className="text-gray-600 dark:text-gray-400">
-            Un registro por depósito con su estado actual de regularización.
+          <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+            Vouchers reemplazados después de confirmar. Un registro por depósito.
           </p>
         </div>
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className={inputCls} title="Desde" />
+          <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className={inputCls} title="Hasta" />
           <button
             onClick={load}
             disabled={loading}
-            className="flex items-center space-x-2 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-[13px] font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
             <span>Actualizar</span>
           </button>
           <button
             onClick={handleExportExcel}
-            className="flex items-center space-x-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition-colors"
+            className="flex items-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-emerald-700"
           >
             <Download size={14} />
             <span>Exportar Excel</span>
@@ -289,34 +320,47 @@ const RegularizacionesHistorialView = ({ empresas = [] }) => {
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row flex-wrap gap-3 mb-6">
-        <div className="flex-1 min-w-[220px] relative">
-          <Search size={14} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Buscar por Nro. operación, cliente, sucursal, usuario o monto..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200"
-          />
+      {/* Indicadores */}
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
+          <p className="text-xs text-gray-500 dark:text-gray-400">Resueltos</p>
+          <p className="mt-0.5 text-xl font-semibold text-emerald-700 dark:text-emerald-400">{kpis.resueltos}</p>
+        </div>
+        <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
+          <p className="text-xs text-gray-500 dark:text-gray-400">Pendientes de voucher</p>
+          <p className="mt-0.5 text-xl font-semibold text-purple-700 dark:text-purple-300">{kpis.pendientes}</p>
+        </div>
+        <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
+          <p className="text-xs text-gray-500 dark:text-gray-400">Monto regularizado</p>
+          <p className="mt-0.5 text-xl font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+            S/ {formatMonto(kpis.montoPen)}
+            {kpis.montoUsd > 0 && (
+              <span className="ml-2 text-base text-emerald-700 dark:text-emerald-400">$ {formatMonto(kpis.montoUsd)}</span>
+            )}
+          </p>
+        </div>
+      </div>
+
+      {/* Filtros */}
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5 dark:bg-gray-800">
+          {ACCION_TABS.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              onClick={() => setFilterAccion(tab.value)}
+              className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
+                filterAccion === tab.value
+                  ? "bg-white font-semibold text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white"
+                  : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
-        <select
-          value={filterAccion}
-          onChange={(e) => setFilterAccion(e.target.value)}
-          className="border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200"
-        >
-          <option value="all">Todos los estados</option>
-          <option value="marcado">Pendiente</option>
-          <option value="resuelto">Resuelto</option>
-          <option value="desmarcado">Desmarcado</option>
-        </select>
-
-        <select
-          value={filterEmpresa}
-          onChange={(e) => setFilterEmpresa(e.target.value)}
-          className="border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200"
-        >
+        <select value={filterEmpresa} onChange={(e) => setFilterEmpresa(e.target.value)} className={inputCls}>
           <option value="all">Todas las empresas</option>
           {empresas.map((empresa) => (
             <option key={empresa.id} value={empresa.id}>
@@ -325,43 +369,39 @@ const RegularizacionesHistorialView = ({ empresas = [] }) => {
           ))}
         </select>
 
-        <input
-          type="date"
-          value={desde}
-          onChange={(e) => setDesde(e.target.value)}
-          className="border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200"
-        />
-        <input
-          type="date"
-          value={hasta}
-          onChange={(e) => setHasta(e.target.value)}
-          className="border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200"
-        />
-      </div>
+        <div className="flex items-center gap-1 text-xs">
+          {RANGOS_RAPIDOS.map((rango) => (
+            <button
+              key={rango.key}
+              type="button"
+              onClick={() => aplicarRango(rango)}
+              className={`rounded-full border px-2.5 py-1 font-medium transition-colors ${
+                rangoActivo === rango.key
+                  ? "border-blue-600 bg-blue-600 text-white"
+                  : "border-gray-300 bg-white text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+              }`}
+            >
+              {rango.label}
+            </button>
+          ))}
+        </div>
 
-      {/* Rangos rápidos + aviso de que los pendientes se ven siempre */}
-      <div className="-mt-3 mb-4 flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-gray-500 dark:text-gray-400">Rango:</span>
-        {RANGOS_RAPIDOS.map((rango) => (
-          <button
-            key={rango.key}
-            type="button"
-            onClick={() => aplicarRango(rango)}
-            className={`rounded-full border px-3 py-1 font-medium transition-colors ${
-              rangoActivo === rango.key
-                ? "border-blue-600 bg-blue-600 text-white"
-                : "border-gray-300 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-            }`}
-          >
-            {rango.label}
-          </button>
-        ))}
-        {(filterAccion === "all" || filterAccion === "marcado") && (desde || hasta) && (
-          <span className="ml-1 text-gray-500 dark:text-gray-400">
-            · Los <span className="font-semibold text-purple-700 dark:text-purple-300">pendientes</span> se muestran siempre, sin importar la fecha.
-          </span>
-        )}
+        <div className="relative ml-auto w-full sm:w-80">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Buscar operación, cliente, sucursal, usuario o monto…"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className={`${inputCls} w-full pl-9`}
+          />
+        </div>
       </div>
+      {(filterAccion === "all" || filterAccion === "marcado") && (desde || hasta) && (
+        <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">
+          Los <span className="font-semibold text-purple-700 dark:text-purple-300">pendientes</span> se muestran siempre, sin importar la fecha.
+        </p>
+      )}
 
       {error && (
         <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
@@ -369,47 +409,63 @@ const RegularizacionesHistorialView = ({ empresas = [] }) => {
         </div>
       )}
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead className="bg-gray-50 dark:bg-gray-900/50">
+          <table className="min-w-full">
+            <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Fecha</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Fecha Depósito</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Nro. Operación</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Cliente</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Empresa</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Sucursal</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Monto</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Anexo</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Estado</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Usuario</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Vouchers</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Cargar voucher</th>
+                <th className={th}>Fecha</th>
+                <th className={th}>Depósito</th>
+                <th className={th}>Cliente / Empresa</th>
+                <th className={th}>Sucursal</th>
+                <th className={`${th} pr-8 text-right`}>Monto</th>
+                <th className={th}>Estado</th>
+                <th className={th}>Usuario</th>
+                <th className={th}>Vouchers</th>
+                <th className={th}></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-700/70">
               {pageRows.map((row) => (
-                <tr key={row.id} className="hover:bg-gray-50 dark:hover:bg-gray-900/40">
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">{formatDateTime(row.createdAt)}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">{formatDateOnly(row.fechaDeposito)}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">{row.numeroOperacion || "-"}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">{row.cliente || "-"}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">{row.empresaNombre || "-"}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">{row.sucursalNombre || "-"}</td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">
-                    {row.moneda === "USD" ? "$" : "S/"} {formatMonto(row.monto)}
+                <tr key={row.id} className="hover:bg-gray-50/70 dark:hover:bg-gray-900/40">
+                  <td className={`${td} whitespace-nowrap`}>{formatDateTime(row.createdAt)}</td>
+                  <td className={`${td} whitespace-nowrap`}>
+                    <div className="font-medium text-gray-900 dark:text-gray-100">Op. {row.numeroOperacion || "-"}</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">
+                      {formatDateOnly(row.fechaDeposito)}
+                      {row.anexo ? ` · ${row.anexo}` : ""}
+                    </div>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">{row.anexo || "-"}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${ACCION_STYLES[row.accion] || ACCION_STYLES.desmarcado}`}>
+                  <td className={td}>
+                    <div className="text-gray-900 dark:text-gray-100">{row.cliente || "-"}</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">{row.empresaNombre || "-"}</div>
+                  </td>
+                  <td className={`${td} whitespace-nowrap`}>{row.sucursalNombre || "-"}</td>
+                  <td className={`${td} whitespace-nowrap pr-8 text-right`}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+                        {formatMonto(row.monto)}
+                      </span>
+                      <span
+                        className={`rounded border px-1.5 py-px text-[10px] font-bold ${
+                          row.moneda === "USD"
+                            ? "border-emerald-300 bg-emerald-100 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+                            : "border-blue-300 bg-blue-100 text-blue-700 dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
+                        }`}
+                      >
+                        {row.moneda === "USD" ? "USD" : "S/"}
+                      </span>
+                    </span>
+                  </td>
+                  <td className={`${td} whitespace-nowrap`}>
+                    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${ACCION_STYLES[row.accion] || ACCION_STYLES.desmarcado}`}>
                       {ACCION_LABELS[row.accion] || row.accion}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap">{row.usuarioNombre || "-"}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
+                  <td className={`${td} whitespace-nowrap`}>{row.usuarioNombre || "-"}</td>
+                  <td className={`${td} whitespace-nowrap`}>
                     {row.imagenAnterior && row.imagenNueva ? (
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <button
                           onClick={() =>
                             setZoomImage({
@@ -417,7 +473,7 @@ const RegularizacionesHistorialView = ({ empresas = [] }) => {
                               isPdf: (row.imagenAnterior || "").toLowerCase().endsWith(".pdf"),
                             })
                           }
-                          className="flex items-center gap-1 text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300"
+                          className={`${voucherBtn} border-gray-300 text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800`}
                           title="Ver voucher anterior"
                         >
                           <ImageIcon size={11} />
@@ -430,7 +486,7 @@ const RegularizacionesHistorialView = ({ empresas = [] }) => {
                               isPdf: (row.imagenNueva || "").toLowerCase().endsWith(".pdf"),
                             })
                           }
-                          className="flex items-center gap-1 text-xs px-2 py-1 rounded border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300"
+                          className={`${voucherBtn} border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-300 dark:hover:bg-emerald-900/30`}
                           title="Ver voucher nuevo"
                         >
                           <ImageIcon size={11} />
@@ -447,7 +503,7 @@ const RegularizacionesHistorialView = ({ empresas = [] }) => {
                             isPdf: false, // tipo desconocido: VoucherModal cae a PDF si la imagen no carga
                           })
                         }
-                        className="flex items-center gap-1 text-xs px-2 py-1 rounded border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300"
+                        className={`${voucherBtn} border-gray-300 text-gray-700 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800`}
                         title="Ver voucher actual"
                       >
                         <ImageIcon size={11} />
@@ -457,33 +513,30 @@ const RegularizacionesHistorialView = ({ empresas = [] }) => {
                       <span className="text-xs text-gray-400">-</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <button
-                      onClick={() => setUploadRow(row)}
-                      disabled={row.accion !== "marcado"}
-                      className="flex items-center gap-1 text-xs px-2 py-1 rounded border border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-400 disabled:hover:bg-transparent dark:disabled:border-gray-700 dark:disabled:text-gray-600"
-                      title={
-                        row.accion === "marcado"
-                          ? "Cargar voucher nuevo"
-                          : "Solo disponible para depósitos pendientes"
-                      }
-                    >
-                      <UploadCloud size={11} />
-                      Cargar
-                    </button>
+                  <td className={`${td} whitespace-nowrap text-right`}>
+                    {row.accion === "marcado" && (
+                      <button
+                        onClick={() => setUploadRow(row)}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-semibold text-purple-700 hover:bg-purple-100 dark:border-purple-800 dark:bg-purple-900/30 dark:text-purple-300"
+                        title="Cargar voucher nuevo"
+                      >
+                        <UploadCloud size={12} />
+                        Subir voucher
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
               {!loading && filteredRows.length === 0 && (
                 <tr>
-                  <td colSpan={12} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                  <td colSpan={9} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
                     No hay registros para los filtros seleccionados.
                   </td>
                 </tr>
               )}
               {loading && (
                 <tr>
-                  <td colSpan={12} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                  <td colSpan={9} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
                     Cargando...
                   </td>
                 </tr>
@@ -494,7 +547,7 @@ const RegularizacionesHistorialView = ({ empresas = [] }) => {
 
         {/* Paginación */}
         {filteredRows.length > 0 && (
-          <div className="flex flex-col gap-2 border-t border-gray-200 px-4 py-3 text-sm text-gray-600 sm:flex-row sm:items-center sm:justify-between dark:border-gray-700 dark:text-gray-400">
+          <div className="flex flex-col gap-2 border-t border-gray-200 px-4 py-3 text-[13px] text-gray-500 sm:flex-row sm:items-center sm:justify-between dark:border-gray-700 dark:text-gray-400">
             <span>
               Mostrando <span className="font-medium text-gray-900 dark:text-gray-200">{rangeStart}–{rangeEnd}</span> de{" "}
               <span className="font-medium text-gray-900 dark:text-gray-200">{filteredRows.length}</span> registros
@@ -504,7 +557,7 @@ const RegularizacionesHistorialView = ({ empresas = [] }) => {
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:hover:bg-gray-800"
+                className="flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:bg-gray-800"
               >
                 <ChevronLeft size={14} /> Anterior
               </button>
@@ -515,7 +568,7 @@ const RegularizacionesHistorialView = ({ empresas = [] }) => {
                 type="button"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
-                className="flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:hover:bg-gray-800"
+                className="flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:bg-gray-800"
               >
                 Siguiente <ChevronRight size={14} />
               </button>

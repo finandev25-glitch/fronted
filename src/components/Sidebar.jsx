@@ -6,12 +6,10 @@ import { useTheme } from "../contexts/ThemeContext.jsx";
 import {
   LayoutDashboard,
   Table,
-  Images,
   Building2,
   CreditCard,
   Users,
   PieChart,
-  Clock3,
   ShieldCheck,
   LogOut,
   ChevronLeft,
@@ -20,7 +18,6 @@ import {
   Sun,
   Moon,
   KeyRound,
-  FolderCheck,
   UserMinus,
   UserCog,
   History,
@@ -58,21 +55,39 @@ const SidebarContent = ({
   // sección se distinga de un vistazo en la barra lateral. Se aplican solo
   // al ícono (no al texto) y se apagan automáticamente en el item activo,
   // que ya usa fondo azul sólido + ícono blanco.
+  // Agrupado como en la maqueta (Operación / Análisis / Configuración /
+  // Cuenta). Mismos ítems y mismos permisos que antes; solo cambia el orden.
   const menuSections = [
     {
       key: "main",
+      title: "Operación",
       items: [
         { view: "kanban", icon: LayoutDashboard, label: "Kanban", iconColor: "text-blue-500 dark:text-blue-400" },
         { view: "table", icon: Table, label: "Depósitos", iconColor: "text-indigo-500 dark:text-indigo-400" },
-        { view: "vouchers-preview", icon: Images, label: "Vista Previa Vouchers", iconColor: "text-violet-500 dark:text-violet-400" },
-        { view: "sucursales", icon: Building2, label: "Sucursales", iconColor: "text-amber-500 dark:text-amber-400" },
+        // "Vista Previa Vouchers" oculto del menú (la ruta /vouchers-preview sigue existiendo).
+        // "Regularizar Depósitos" oculto del menú (la ruta /regularizar-depositos sigue existiendo).
+        ...(isFinanceOrAdmin
+          ? [{ view: "regularizaciones-historial", icon: History, label: "Historial Regularizaciones", iconColor: "text-slate-500 dark:text-slate-400" }]
+          : []),
+      ],
+    },
+    {
+      key: "analisis",
+      title: "Análisis",
+      items: [
+        { view: "reportes", icon: PieChart, label: "Reportes", iconColor: "text-purple-500 dark:text-purple-400" },
+        // "Confirmados" oculto del menú (la ruta /confirmados sigue existiendo).
       ],
     },
     {
       key: "admin",
-      title: "Administrador",
-      adminOnly: true,
+      title: "Configuración",
+      // Sucursales la sigue viendo cualquier rol (finanzas la usa como
+      // referencia y la vista ya restringe la edición a admin); el resto de
+      // Configuración sigue siendo solo para admin.
       items: [
+        { view: "sucursales", icon: Building2, label: "Sucursales", iconColor: "text-amber-500 dark:text-amber-400" },
+        ...(isAdmin ? [
         { view: "usuarios", icon: Users, label: "Usuarios", iconColor: "text-sky-500 dark:text-sky-400" },
         { view: "trabajadores", icon: UserCog, label: "Trabajadores", iconColor: "text-cyan-500 dark:text-cyan-400" },
         { view: "avisos", icon: Bell, label: "Avisos", iconColor: "text-rose-500 dark:text-rose-400" },
@@ -81,23 +96,21 @@ const SidebarContent = ({
         { view: "gestion-empresas", icon: Building, label: "Empresas", iconColor: "text-orange-500 dark:text-orange-400" },
         { view: "gestion-bancos", icon: Landmark, label: "Bancos", iconColor: "text-emerald-500 dark:text-emerald-400" },
         { view: "bancos", icon: CreditCard, label: "Cuentas Bancarias", iconColor: "text-teal-500 dark:text-teal-400" },
+        ] : []),
       ],
     },
     {
-      key: "other",
+      key: "cuenta",
+      title: "Cuenta",
       items: [
-        { view: "reportes", icon: PieChart, label: "Reportes", iconColor: "text-purple-500 dark:text-purple-400" },
-        { view: "confirmados", icon: Clock3, label: "Confirmados", iconColor: "text-green-500 dark:text-green-400" },
-        { view: "regularizar-depositos", icon: FolderCheck, label: "Regularizar Depósitos", iconColor: "text-lime-600 dark:text-lime-400" },
-        ...(isFinanceOrAdmin
-          ? [{ view: "regularizaciones-historial", icon: History, label: "Historial Regularizaciones", iconColor: "text-slate-500 dark:text-slate-400" }]
-          : []),
         { view: "cambiar-contrasena", icon: KeyRound, label: "Cambiar Contraseña", iconColor: "text-fuchsia-500 dark:text-fuchsia-400" },
       ],
     },
   ];
 
-  const visibleMenuSections = menuSections.filter((section) => !section.adminOnly || isAdmin);
+  const visibleMenuSections = menuSections.filter(
+    (section) => (!section.adminOnly || isAdmin) && section.items.length > 0
+  );
 
   const handleItemClick = (view) => {
     navigate(`/${view}`);
@@ -131,17 +144,17 @@ const SidebarContent = ({
     >
       {/* Header */}
       <div
-        className={`flex items-center p-4 border-b border-gray-200 dark:border-gray-800 ${
-          isCollapsed ? "justify-center" : "justify-between"
+        className={`flex items-center px-5 pb-3 pt-5 ${
+          isCollapsed ? "justify-center px-2" : "justify-between"
         }`}
       >
-        <div className="flex items-center space-x-3">
-          <div className="bg-blue-600 p-2 rounded-lg flex-shrink-0">
-            <ShieldCheck className="text-white" size={17} />
+        <div className="flex items-center space-x-2.5">
+          <div className="bg-blue-600 p-1.5 rounded-lg flex-shrink-0">
+            <ShieldCheck className="text-white" size={16} />
           </div>
           {!isCollapsed && (
-            <div className="overflow-hidden">
-              <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
+            <div className="overflow-hidden leading-tight">
+              <h1 className="text-[15px] font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
                 Control Depósitos
               </h1>
               <p className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
@@ -153,12 +166,12 @@ const SidebarContent = ({
       </div>
 
       {/* Navegación */}
-      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+      <nav className="flex-1 overflow-y-auto px-3 py-2">
         {visibleMenuSections.map((section) => (
-          <div key={section.key} className="mb-2">
+          <div key={section.key} className="mb-3">
             {section.title && (
               <div
-                className={`flex items-center px-3 pt-3 pb-1.5 ${
+                className={`flex items-center px-3 pt-2 pb-1 ${
                   isCollapsed ? "justify-center" : ""
                 }`}
               >
@@ -180,7 +193,7 @@ const SidebarContent = ({
                   <li key={item.view}>
                     <button
                       onClick={() => handleItemClick(item.view)}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg transition-all duration-200 flex items-center space-x-3 ${
+                      className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors duration-150 flex items-center space-x-3 ${
                         isCollapsed ? "justify-center" : ""
                       } ${
                         isActive
@@ -189,12 +202,10 @@ const SidebarContent = ({
                       }`}
                       title={isCollapsed ? item.label : undefined}
                     >
-                      <Icon size={14} className={isActive ? "text-white" : item.iconColor} />
+                      <Icon size={15} className={isActive ? "text-white" : item.iconColor} />
                       {!isCollapsed && (
                         <span
-                          className={`font-medium ${
-                            isActive ? "font-semibold" : ""
-                          }`}
+                          className={isActive ? "font-semibold" : "font-normal"}
                         >
                           {item.label}
                         </span>

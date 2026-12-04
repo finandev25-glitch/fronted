@@ -199,19 +199,26 @@ const AvisoFormModal = ({ onClose, onSaved, avisoExistente = null }) => {
   };
 
   return (
+    // Panel lateral (maqueta de Configuración): se abre a la derecha y deja
+    // la lista visible detrás. Clic en el fondo = cerrar.
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
-      onClick={onClose}
+      className="fixed inset-0 z-[70] flex justify-end bg-black/20"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg bg-white dark:bg-gray-800 p-6"
-        onClick={(e) => e.stopPropagation()}
+        initial={{ x: 40, opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        exit={{ x: 40, opacity: 0 }}
+        transition={{ duration: 0.18 }}
+        className="flex h-full w-full max-w-lg flex-col border-l border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800"
       >
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">{isEditMode ? "Editar Aviso" : "Nuevo Aviso"}</h3>
+        <div className="flex items-start justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-700">
+          <div className="min-w-0">
+            <h3 className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">{isEditMode ? "Editar Aviso" : "Nuevo Aviso"}</h3>
+            <p className="truncate text-xs text-gray-500 dark:text-gray-400">
+              {isEditMode ? avisoExistente?.titulo : "Comunicado por App, WhatsApp o Email"}
+            </p>
+          </div>
           <button
             onClick={onClose}
             className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -221,7 +228,8 @@ const AvisoFormModal = ({ onClose, onSaved, avisoExistente = null }) => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {error && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
               {error}
@@ -449,19 +457,20 @@ const AvisoFormModal = ({ onClose, onSaved, avisoExistente = null }) => {
               </div>
             )}
           </div>
+          </div>
 
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="flex items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3 dark:border-gray-700 dark:bg-gray-900/50">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+              className="rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-[13px] font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={submitting || uploadingMedia}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60"
+              className="flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-blue-700 disabled:opacity-60"
             >
               {submitting && <Loader2 size={14} className="animate-spin" />}
               {isEditMode ? "Guardar cambios" : "Crear Aviso"}

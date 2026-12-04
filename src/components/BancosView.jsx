@@ -14,6 +14,8 @@ const BancosView = ({ bancos, empresas, onAddEmpresa, cuentas, onAddCuenta, onUp
   const { currentUser } = useContext(AuthContext);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterEmpresa, setFilterEmpresa] = useState('all');
+  // Pestañas de estado (maqueta). Por defecto "todos" para no esconder nada.
+  const [filterEstado, setFilterEstado] = useState('todos');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isCreateEmpresaModalOpen, setIsCreateEmpresaModalOpen] = useState(false);
   const [editingCuenta, setEditingCuenta] = useState(null);
@@ -160,102 +162,177 @@ const BancosView = ({ bancos, empresas, onAddEmpresa, cuentas, onAddCuenta, onUp
 
     const matchesEmpresa = filterEmpresa === 'all' || cuenta.empresa_id === filterEmpresa;
 
-    return matchesSearch && matchesEmpresa;
+    const matchesEstado =
+      filterEstado === 'todos' ||
+      (filterEstado === 'activos' ? cuenta.estado === 'activo' : cuenta.estado !== 'activo');
+
+    return matchesSearch && matchesEmpresa && matchesEstado;
   });
 
   const activeEmpresas = empresas.filter(e => e.estado === 'activo');
 
   return (
     <>
-      <div className="h-full p-6 overflow-y-auto">
-        <div className="flex items-center justify-between mb-6">
+      <div className="h-full overflow-y-auto bg-gray-50 p-6 dark:bg-gray-900">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Cuentas Bancarias</h2>
-            <p className="text-gray-600 dark:text-gray-400">Gestiona las cuentas bancarias del grupo empresarial.</p>
+            <p className="mb-0.5 text-xs text-gray-400">
+              Configuración <span className="mx-1 text-gray-300">/</span>
+              <span className="font-medium text-gray-500 dark:text-gray-400">Cuentas bancarias</span>
+            </p>
+            <h2 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">Cuentas bancarias</h2>
           </div>
-          <div className="flex items-center space-x-3">
-            <button onClick={handleImportClick} className="flex items-center space-x-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition-colors">
-              <Upload size={14} />
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleImportClick}
+              className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-[13px] font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+            >
+              <Upload size={14} className="text-emerald-600" />
               <span>Importar Excel</span>
             </button>
-            <button onClick={() => handleOpenModal()} className="flex items-center space-x-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+            <button
+              onClick={() => handleOpenModal()}
+              className="flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-blue-700"
+            >
               <Plus size={14} />
-              <span>Nueva Cuenta</span>
+              <span>Nueva cuenta</span>
             </button>
           </div>
         </div>
 
-        <div className="mb-6 flex flex-col md:flex-row items-center gap-4">
-          <div className="relative flex-grow w-full md:w-auto">
-            <Search size={14} className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-80">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Buscar por banco, cuenta, anexo..."
+              placeholder="Buscar por banco, cuenta, anexo…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200"
+              className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-[13px] text-gray-900 focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
             />
           </div>
-          <div className="w-full md:w-auto flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <select
               value={filterEmpresa}
               onChange={(e) => setFilterEmpresa(e.target.value)}
-              className="w-full border border-gray-300 dark:border-gray-700 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 flex-grow bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200"
+              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-[13px] text-gray-900 focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
             >
-              <option value="all">Todas las Empresas</option>
+              <option value="all">Todas las empresas</option>
               {activeEmpresas.map(empresa => (
                 <option key={empresa.id} value={empresa.id}>{empresa.nombre}</option>
               ))}
             </select>
-            <button onClick={() => setIsCreateEmpresaModalOpen(true)} className="p-2.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex-shrink-0" title="Crear Nueva Empresa">
+            <button
+              onClick={() => setIsCreateEmpresaModalOpen(true)}
+              className="flex-shrink-0 rounded-lg border border-gray-300 bg-white p-2 text-gray-600 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+              title="Crear Nueva Empresa"
+            >
               <Plus size={14} />
             </button>
           </div>
+          <div className="flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5 dark:bg-gray-800">
+            {[
+              ['todos', 'Todos'],
+              ['activos', 'Activos'],
+              ['inactivos', 'Inactivos'],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setFilterEstado(value)}
+                className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
+                  filterEstado === value
+                    ? 'bg-white font-semibold text-gray-900 shadow-sm dark:bg-gray-700 dark:text-white'
+                    : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
+            {filteredCuentas.length} cuenta{filteredCuentas.length === 1 ? '' : 's'}
+          </span>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
+              <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Empresa</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Banco</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Anexo</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Nro de Cuenta</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Subdiario</th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Depósitos Hoy</th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Validaciones</th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Errores</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Estado</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Acciones</th>
+                  {[
+                    ['Empresa', 'text-left'],
+                    ['Banco', 'text-left'],
+                    ['Anexo', 'text-left'],
+                    ['Nro de cuenta', 'text-left'],
+                    ['Subdiario', 'text-left'],
+                    ['Depósitos hoy', 'text-right'],
+                    ['Validaciones', 'text-right'],
+                    ['Errores', 'text-right'],
+                    ['Estado', 'text-left'],
+                    ['Acciones', 'text-right'],
+                  ].map(([h, align]) => (
+                    <th key={h} className={`whitespace-nowrap px-4 py-2.5 ${align} text-xs font-medium text-gray-500 dark:text-gray-400`}>{h}</th>
+                  ))}
                 </tr>
               </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+              <tbody className="divide-y divide-gray-100 bg-white dark:divide-gray-700/70 dark:bg-gray-800">
                 {filteredCuentas.map((cuenta) => (
-                  <motion.tr key={cuenta.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-800 dark:text-gray-200 font-semibold">{empresaById.get(cuenta.empresa_id)?.nombre}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-800 dark:text-gray-200 font-mono">{bancoById.get(cuenta.banco_id)?.abreviatura}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{cuenta.anexo}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-800 dark:text-gray-200 font-mono">{cuenta.nro_cuenta}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 font-mono">{cuenta.subdiario}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-semibold text-gray-900 dark:text-gray-100">{cuenta.depositos_hoy || 0}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-emerald-600 dark:text-emerald-400">
-                      <div className="flex items-center justify-center space-x-1"><TrendingUp size={10} /><span>{cuenta.validaciones || 0}</span></div>
+                  <motion.tr
+                    key={cuenta.id}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className={`transition-colors hover:bg-gray-50/70 dark:hover:bg-gray-700/50 ${
+                      isCreateModalOpen && editingCuenta?.id === cuenta.id ? 'bg-blue-50/70 dark:bg-blue-900/20' : ''
+                    }`}
+                  >
+                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px] font-medium text-gray-900 dark:text-gray-100">{empresaById.get(cuenta.empresa_id)?.nombre}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[13px] text-gray-800 dark:text-gray-200">{bancoById.get(cuenta.banco_id)?.abreviatura}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-[13px] text-gray-500 dark:text-gray-400">{cuenta.anexo}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[13px] text-gray-800 dark:text-gray-200">{cuenta.nro_cuenta}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[13px] text-gray-500 dark:text-gray-400">{cuenta.subdiario}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right text-[13px] font-semibold tabular-nums text-gray-900 dark:text-gray-100">{cuenta.depositos_hoy || 0}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right text-[13px] tabular-nums text-emerald-600 dark:text-emerald-400">
+                      <div className="flex items-center justify-end gap-1"><TrendingUp size={10} /><span>{cuenta.validaciones || 0}</span></div>
                     </td>
-                    <td className={`px-6 py-4 whitespace-nowrap text-center text-sm font-semibold ${cuenta.errores > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-gray-500 dark:text-gray-400'}`}>
-                      <div className="flex items-center justify-center space-x-1">{cuenta.errores > 0 && <AlertTriangle size={10} />}<span>{cuenta.errores || 0}</span></div>
+                    <td className={`whitespace-nowrap px-4 py-2.5 text-right text-[13px] font-semibold tabular-nums ${cuenta.errores > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-gray-500 dark:text-gray-400'}`}>
+                      <div className="flex items-center justify-end gap-1">{cuenta.errores > 0 && <AlertTriangle size={10} />}<span>{cuenta.errores || 0}</span></div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap"><ToggleSwitch checked={cuenta.estado === 'activo'} onChange={() => handleToggleStatus(cuenta)} /></td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <div className="flex items-center space-x-2">
-                        <button onClick={() => handleOpenModal(cuenta)} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"><Edit size={12} className="text-gray-600 dark:text-gray-300" /></button>
-                        <button onClick={() => handleDeleteClick(cuenta)} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"><Trash2 size={12} className="text-rose-600 dark:text-rose-400" /></button>
+                    <td className="whitespace-nowrap px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <ToggleSwitch checked={cuenta.estado === 'activo'} onChange={() => handleToggleStatus(cuenta)} />
+                        <span className={`text-xs font-medium ${cuenta.estado === 'activo' ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                          {cuenta.estado === 'activo' ? 'Activo' : 'Inactivo'}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right text-sm">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => handleOpenModal(cuenta)}
+                          className="rounded-md p-1.5 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
+                          title="Editar cuenta"
+                        >
+                          <Edit size={14} className="text-gray-500 dark:text-gray-300" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteClick(cuenta)}
+                          className="rounded-md p-1.5 transition-colors hover:bg-rose-50 dark:hover:bg-gray-700"
+                          title="Eliminar cuenta"
+                        >
+                          <Trash2 size={14} className="text-rose-600 dark:text-rose-400" />
+                        </button>
                       </div>
                     </td>
                   </motion.tr>
                 ))}
               </tbody>
             </table>
+            {filteredCuentas.length === 0 && (
+              <div className="text-center p-8 text-gray-500 dark:text-gray-400">
+                No se encontraron cuentas.
+              </div>
+            )}
           </div>
         </div>
       </div>

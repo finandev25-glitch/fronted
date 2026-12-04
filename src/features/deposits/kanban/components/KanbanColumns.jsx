@@ -431,7 +431,7 @@ export function KanbanColumns(props) {
           {KANBAN_COLUMNS.map((column) => (
             <details
               key={column.id}
-              className="group overflow-hidden rounded-xl border border-gray-200/80 bg-gray-100/70 shadow-sm transition-shadow hover:shadow-md dark:border-zinc-700/80 dark:bg-zinc-900/70"
+              className="group overflow-hidden rounded-xl bg-gray-100 dark:bg-zinc-900/70"
               open
             >
               <summary className="flex cursor-pointer list-none items-center justify-between p-4">
@@ -446,7 +446,7 @@ export function KanbanColumns(props) {
                   <ChevronRight className="text-gray-500 transition-transform duration-200 group-open:rotate-90 dark:text-zinc-400" size={14} />
                 </div>
               </summary>
-              <div className="space-y-2 border-t border-gray-200 p-3 dark:border-zinc-800">
+              <div className="space-y-2 p-3 pt-1">
                 <KanbanColumnBody columnId={column.id} {...bodyProps} />
               </div>
             </details>
@@ -456,7 +456,7 @@ export function KanbanColumns(props) {
 
       <LayoutGroup id="kanban-desktop">
         <motion.div
-          className="hidden min-h-0 flex-1 grid-cols-1 gap-6 md:grid-cols-2 lg:grid lg:grid-cols-4"
+          className="hidden min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2 lg:grid lg:grid-cols-4"
           variants={reduce ? undefined : boardContainer}
           initial={reduce ? false : "hidden"}
           animate={reduce ? false : "show"}
@@ -465,9 +465,9 @@ export function KanbanColumns(props) {
             <motion.div
               key={column.id}
               variants={reduce ? undefined : columnItem}
-              className="flex flex-col overflow-hidden rounded-xl border border-gray-200/80 bg-gray-100/70 shadow-sm transition-shadow hover:shadow-md dark:border-zinc-700/80 dark:bg-zinc-900"
+              className="flex flex-col overflow-hidden rounded-xl bg-gray-100 dark:bg-zinc-900"
             >
-              <div className="flex-shrink-0 border-b border-gray-200/80 p-4 dark:border-zinc-700/80">
+              <div className="flex-shrink-0 px-4 pb-1 pt-4">
                 <div className="flex items-center justify-between">
                   <h3 className="flex items-center gap-2 font-semibold text-gray-800 dark:text-zinc-200">
                     <span className={`h-2.5 w-2.5 rounded-full ${column.color}`} />

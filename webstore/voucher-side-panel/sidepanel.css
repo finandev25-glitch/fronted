@@ -1,0 +1,719 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #f7f8fa;
+  color: #111827;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  overflow: hidden;
+}
+
+.panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  overflow: hidden;
+  /* Lavado de cara "sobrio corporativo": fondo plano, sin degradados. */
+  background: #f7f8fa;
+}
+
+.label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.01em;
+  color: #6b7280;
+  font-weight: 500;
+  margin-bottom: 1px;
+}
+
+.label--compact {
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
+.value {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #2563eb;
+  color: white;
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: 1 1 0;
+}
+
+.link-button--secondary {
+  background: #374151;
+}
+
+
+.search-status {
+  padding: 0 2px;
+  font-size: 10px;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+.preview {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  background: #f3f4f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 280px;
+}
+
+.queue-item-preview-media {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Rotar/Abrir viven encima de la imagen (esquina superior derecha) en vez de
+   ser botones aparte debajo -- así el voucher ocupa el ancho completo y
+   Atender/Quitar (las acciones que de verdad hacen falta a mano) quedan más
+   arriba, cerca de los campos. */
+.preview-toolbar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+}
+
+.preview-icon-btn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  backdrop-filter: blur(2px);
+}
+
+.preview-icon-btn:hover {
+  background: rgba(15, 23, 42, 0.75);
+}
+
+.preview.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.3);
+}
+
+.empty-state {
+  padding: 14px;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.preview iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  display: block;
+}
+
+.preview img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border: 0;
+  object-fit: contain;
+  display: block;
+}
+
+/* ── Voucher del depósito ──────────────────────────────────────────────── */
+/* Antes esto era una cola con varios depósitos (tarjeta + lista + modal por
+   item, ver git history). Ya no hace falta: solo existe "Panel Lateral"
+   desde el detalle de UN depósito, así que el panel entero es un solo
+   contenedor con el contenido del depósito actual, sin lista ni overlay. */
+
+.voucher-card {
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+}
+
+.voucher-header {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.voucher-title {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.voucher-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.queue-empty {
+  padding: 24px 14px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Contenido de detalle del depósito actual -- ocupa todo el voucher-body. */
+.queue-item-detail-inner {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* El preview crece para ocupar todo el espacio que quede libre debajo de los
+   campos/acciones (en vez de una altura fija) -- como el panel usa casi todo
+   el alto disponible, esto es lo que hace que el voucher se vea grande de
+   verdad en vez de dejar aire vacío abajo. min-height es el piso para cuando
+   hay poco espacio (pantallas chicas / muchos campos). */
+.queue-item-preview {
+  flex: 1;
+  min-height: 180px;
+}
+
+/* Campos editables: sin caja/borde propio (eso era espacio interno
+   desperdiciado) -- solo la etiqueta y, debajo, un input grande y fácil de
+   leer/tocar. El "aire" que antes se iba en el padding de cada mini-tarjeta
+   ahora es tipografía más grande. */
+.queue-item-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 8px;
+}
+
+.queue-item-fields .field--full {
+  grid-column: 1 / -1;
+}
+
+/* Fila superior: Banco (editable) + Sucursal (solo lectura) + Anexo
+   (editable) en 3 columnas -- antes Banco/Sucursal se repetían acá y en el
+   encabezado de la fila colapsada; ahora solo se muestran una vez cada uno,
+   y Banco pasó a ser un campo editable más. Va DESPUÉS de .queue-item-fields
+   en el archivo a propósito, para ganarle el grid-template-columns. */
+.queue-item-fields--trio {
+  grid-template-columns: repeat(3, 1fr);
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.queue-item-fields--trio .queue-item-field .value {
+  font-size: 13px;
+}
+
+/* Con 3 columnas hay menos ancho por campo que en el grid de 2 -- se achica
+   un poco la tipografía de los inputs/selects para que no corten texto como
+   "Interbank" o "Scotiabank". */
+.queue-item-fields--trio .queue-edit-input {
+  font-size: 12px;
+  padding: 6px 5px;
+}
+
+.queue-item-field {
+  padding: 0;
+  border: none;
+  background: transparent;
+  min-width: 0;
+}
+
+.queue-item-field .label {
+  font-size: 10px;
+  letter-spacing: 0.01em;
+  margin-bottom: 2px;
+}
+
+/* Label de Importe / Número de operación: lleva el botón de búsqueda al
+   lado, en vez de un botón "Buscar..." aparte más abajo -- la lupa queda
+   pegada al campo que llena, no perdida en una fila de acciones genérica. */
+.label--with-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.field-search-btn {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #ffffff;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.field-search-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.field-search-btn:hover {
+  background: #d97706;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  transform: scale(1.08);
+}
+
+.field-search-btn:active {
+  transform: scale(0.96);
+}
+
+/* Botón "Usar fecha de hoy" junto al label de Fecha depósito -- mismo
+   tamaño/forma que field-search-btn, en azul para distinguirlo de las
+   lupas de búsqueda (son acciones distintas). */
+.field-today-btn {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #ffffff;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.field-today-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.field-today-btn:hover {
+  background: #1d4ed8;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  transform: scale(1.08);
+}
+
+.field-today-btn:active {
+  transform: scale(0.96);
+}
+
+/* Campo obligatorio sin completar (ver getInvalidRequiredFields en
+   sidepanel.js) -- se agrega/saca dinámicamente al tocar "Atender" y al
+   escribir/elegir un valor, respectivamente. */
+.queue-edit-input.is-invalid {
+  border-color: #dc2626;
+  background: rgba(254, 226, 226, 0.5);
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15);
+}
+
+/* Verificación OCR (Llama vs. Vision), ver campoVerificacionOcr en
+   sidepanel.js -- mismos 3 colores que DepositDetailModal.jsx
+   (verificacionOcrHelpers.js): verde = coinciden, ámbar = se corrigió solo
+   con el candidato OCR, rojo = hay que revisar a mano. */
+.queue-edit-input.verif-ok {
+  border-color: #4ade80;
+  background: rgba(220, 252, 231, 0.6);
+}
+
+.queue-edit-input.verif-auto {
+  border-color: #fbbf24;
+  background: rgba(254, 243, 199, 0.6);
+}
+
+.queue-edit-input.verif-revisar {
+  border-color: #f87171;
+  background: rgba(254, 226, 226, 0.6);
+}
+
+.field-verif-note {
+  margin: 2px 0 0;
+  font-size: 9px;
+  line-height: 1.25;
+  color: #64748b;
+  white-space: normal;
+}
+
+/* Toast "Datos grabados" tras "Guardar cambios" -- confirmación breve y
+   flotante, centrada en el panel (no pegado abajo) y con una entrada tipo
+   "pop" (ver @keyframes toast-pop) para que se note más que un simple fade. */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 26px;
+  border-radius: 12px;
+  background: #059669;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  max-width: min(320px, calc(100vw - 32px));
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.85);
+  transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+/* Aviso de anexo/moneda que no coinciden (ver checkAnexoMonedaMismatch en
+   sidepanel.js) -- mismo componente que "Datos grabados", solo cambia de
+   color para que se note que es una advertencia y no una confirmación. */
+.toast.tone-warning {
+  background: #d97706;
+}
+
+/* Error bloqueante (validación anexo/empresa, ver findAnexoValidationRule en
+   sidepanel.js) -- a diferencia de "success"/"warning", NO se cierra solo:
+   hay que leerlo y decidir algo, así que se queda hasta que el usuario lo
+   toque (ver hideToast/click listener en sidepanel.js). cursor:pointer +
+   toast-close-hint avisan que es tocable. */
+.toast.tone-error {
+  background: #dc2626;
+  cursor: pointer;
+}
+
+.toast-close-hint {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.85;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  animation: toast-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.toast-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.toast-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+@keyframes toast-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.queue-item-field .value {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.queue-edit-input {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  color: #111827;
+  padding: 6px 8px;
+  line-height: 1.2;
+}
+
+.queue-edit-input::placeholder {
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.queue-edit-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+select.queue-edit-input {
+  cursor: pointer;
+}
+
+.queue-item-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.queue-item-actions .link-button {
+  flex: 1 1 auto;
+  padding: 5px 8px;
+  font-size: 10px;
+}
+
+.queue-item-attend-btn {
+  background: #059669;
+}
+
+.queue-item-remove-btn {
+  background: #dc2626;
+}
+
+/* Botón "Validar" (revisión interna) y "Confirmar" (confirma usando la
+   sesión de la pantalla principal). */
+.queue-item-validate-btn {
+  background: #2563eb;
+}
+
+.queue-item-confirm-btn {
+  background: #16a34a;
+}
+
+/* Barra "¿Confirmar el depósito…?" */
+.confirm-bar {
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 10px;
+}
+
+.confirm-bar-text {
+  margin: 0 0 6px;
+  color: #14532d;
+  line-height: 1.35;
+}
+
+.confirm-bar-warn {
+  color: #b45309;
+}
+
+.confirm-bar-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.confirm-bar-actions .link-button {
+  padding: 5px 8px;
+  font-size: 10px;
+}
+
+.confirm-bar-yes {
+  background: #16a34a;
+}
+
+.confirm-bar-actions .link-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.queue-item-actions .link-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Aviso de fecha bajo el campo (hoy / anterior / futura) y estado de la
+   búsqueda de la cuenta del anexo en la página del banco. */
+.field-check-note,
+.anexo-check-status {
+  margin: 2px 0 0;
+  font-size: 9px;
+  line-height: 1.3;
+  color: #64748b;
+  white-space: normal;
+}
+
+.anexo-check-status {
+  margin: -2px 0 2px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: #f1f5f9;
+}
+
+.field-check-note.tone-ok,
+.anexo-check-status.tone-ok {
+  color: #15803d;
+}
+
+.field-check-note.tone-warning,
+.anexo-check-status.tone-warning {
+  color: #b45309;
+}
+
+.field-check-note.tone-error,
+.anexo-check-status.tone-error {
+  color: #b91c1c;
+}
+
+.anexo-check-status.tone-ok {
+  background: #dcfce7;
+}
+
+.anexo-check-status.tone-warning {
+  background: #fef3c7;
+}
+
+.anexo-check-status.tone-error {
+  background: #fee2e2;
+}
+
+/* Resultado del botón "Validar" */
+.validation-report {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: #ffffff;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.validation-summary {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.validation-summary.tone-ok {
+  color: #15803d;
+}
+
+.validation-summary.tone-warning {
+  color: #b45309;
+}
+
+.validation-summary.tone-error {
+  color: #b91c1c;
+}
+
+.validation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.validation-list li {
+  display: flex;
+  gap: 4px;
+  color: #334155;
+}
+
+.validation-list .validation-icon {
+  flex: 0 0 12px;
+  font-weight: 700;
+}
+
+.validation-list li.tone-ok .validation-icon {
+  color: #16a34a;
+}
+
+.validation-list li.tone-warning .validation-icon {
+  color: #d97706;
+}
+
+.validation-list li.tone-error .validation-icon {
+  color: #dc2626;
+}
+
+@media (max-width: 420px) {
+  .panel {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .queue-item-preview {
+    min-height: 140px;
+  }
+}
+
+
+/* N° de operación igual al del voucher: hay que poner el del banco */
+.queue-edit-input.op-voucher {
+  border-color: #f59e0b;
+  background: rgba(254, 243, 199, 0.7);
+}

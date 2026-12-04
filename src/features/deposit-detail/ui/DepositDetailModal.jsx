@@ -1659,51 +1659,105 @@ const DepositDetailModal = ({
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.96, opacity: 0, y: 16 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
-            className={`relative flex h-[99vh] w-full min-w-0 max-w-none flex-col overflow-hidden rounded-xl border bg-[#f8fafc] shadow-2xl dark:bg-zinc-950 ${compactModalBorderClass}`}
+            className={`relative flex h-[99vh] w-full min-w-0 max-w-none flex-col overflow-hidden rounded-xl border bg-gray-50 shadow-2xl dark:bg-zinc-950 ${compactModalBorderClass}`}
           >
+            {/* Cabecera compacta en una sola línea, igual que el modal
+                completo: importe · empresa · banco · op · tiempos. El fondo
+                sigue el color del estado (compactModalHeaderClass). */}
             <div
-              className={`flex items-center justify-between gap-2 border-b px-2 py-1.5 ${compactModalHeaderClass}`}
+              className={`flex flex-col gap-0.5 border-b px-3 py-1.5 ${compactModalHeaderClass}`}
+              aria-label="Ventana de validación"
             >
-              <div className="min-w-0">
-                <div
-                  className={`text-xs font-semibold uppercase tracking-[0.16em] ${compactModalHeaderTitleClass}`}
+              {/* Línea 1: importe + moneda · empresa · banco · op | estado y acciones */}
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 className={`shrink-0 text-base font-bold tabular-nums ${compactModalHeaderTitleClass}`}>
+                  {Number(deposit.monto || 0).toLocaleString("es-ES", { minimumFractionDigits: 2 })}
+                </h2>
+                <span
+                  className={`shrink-0 rounded border px-1 py-px text-[10px] font-bold ${
+                    String(deposit.moneda || "").toUpperCase() === "USD"
+                      ? "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700"
+                      : "bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700"
+                  }`}
                 >
-                  Ventana de validación
-                </div>
-                {deposit.estado === "rechazado" &&
-                  rejectedObservationText.length > 0 && (
-                    <div
-                      className="mt-1 flex max-w-full items-start gap-2 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-[9px] font-semibold tracking-[0.02em] text-red-800 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-200"
-                      title={rejectedObservationSummary}
+                  {String(deposit.moneda || "").toUpperCase() === "USD" ? "USD" : "S/"}
+                </span>
+                <p
+                  className="min-w-0 flex-1 truncate text-xs text-gray-600 dark:text-zinc-300"
+                  title={[deposit.empresa?.nombre, deposit.banco?.abreviatura, deposit.numero_operacion ? `Op. ${deposit.numero_operacion}` : null].filter(Boolean).join(" · ")}
+                >
+                  {[deposit.empresa?.nombre, deposit.banco?.abreviatura, deposit.numero_operacion ? `Op. ${deposit.numero_operacion}` : null]
+                    .filter(Boolean)
+                    .join(" · ") || "Detalle del depósito"}
+                </p>
+                <div className="flex shrink-0 items-center gap-1">
+                  {lockRemainingMs !== null && (
+                    <span
+                      className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-px text-[11px] font-bold tabular-nums ${
+                        lockRemainingMs <= 60000
+                          ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"
+                          : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                      }`}
+                      title="Se libera solo si nadie lo confirma/rechaza en 4 minutos"
                     >
-                      <div className="shrink-0 uppercase tracking-[0.12em] text-red-600 dark:text-red-300">
-                        Obs
-                      </div>
-                      <div className="min-w-0 whitespace-pre-wrap break-words leading-tight">
-                        {rejectedObservationSummary}
-                      </div>
-                    </div>
-                  )}
-
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  {deposit.riesgo && (
-                    <span className="danger-blink inline-flex items-center gap-1 rounded-md border border-red-400 bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-700 dark:border-red-700 dark:bg-red-900/40 dark:text-red-200">
-                      <AlertTriangle className="h-3 w-3" />
-                      Riesgo · Revisar
+                      <Hourglass className="h-3 w-3" />
+                      {formatLockRemaining(lockRemainingMs)}
                     </span>
                   )}
-                  {deposit.pendiente_regularizar && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-yellow-400 bg-yellow-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-yellow-800 dark:border-yellow-600 dark:bg-yellow-900/40 dark:text-yellow-200">
-                      <FileText className="h-3 w-3" />
-                      Pendiente regularizar
-                    </span>
-                  )}
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium ${statusColor}`}
+                  >
+                    <StatusIcon className="h-3 w-3" />
+                    <span>{statusLabel}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsContactModalOpen(true)}
+                    className="rounded-md border border-gray-300 bg-white p-1 text-gray-600 transition-colors hover:bg-gray-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    title="Contacto"
+                    aria-label="Contacto"
+                  >
+                    <Phone className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={onClose}
+                    className="rounded-full p-1 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    title="Cerrar ventana"
+                    aria-label="Cerrar ventana"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5">
-                {!isResolved && (
+
+              {/* Línea 2: tiempos + marcas (riesgo / regularizar) */}
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
+                {receivedDate && (
+                  <span className="text-gray-500 dark:text-zinc-400">
+                    Recibido{" "}
+                    <strong className="font-semibold text-blue-600 dark:text-blue-400">
+                      {receivedDate} {receivedTime}
+                    </strong>
+                  </span>
+                )}
+                {isResolved ? (
+                  resolvedDate && (
+                    <span className="text-gray-500 dark:text-zinc-400">
+                      {resolvedLabel}{" "}
+                      <strong
+                        className={`font-semibold ${
+                          deposit.estado === "confirmado"
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-red-600 dark:text-red-400"
+                        }`}
+                      >
+                        {resolvedDate} {resolvedTime}
+                      </strong>
+                    </span>
+                  )
+                ) : (
                   <span
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[10px] font-bold tabular-nums ${
+                    className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-px font-bold tabular-nums ${
                       elapsedMinutes >= 30
                         ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"
                         : elapsedMinutes >= 15
@@ -1712,64 +1766,57 @@ const DepositDetailModal = ({
                     }`}
                     title="Tiempo en espera desde que se recibió el depósito"
                   >
-                    <Clock className="h-3.5 w-3.5" />
+                    <Clock className="h-3 w-3" />
                     {elapsedTime}
                   </span>
                 )}
-                {lockRemainingMs !== null && (
+                {originalReceivedText && (
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[10px] font-bold tabular-nums ${
-                      lockRemainingMs <= 60000
-                        ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"
-                        : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
-                    }`}
-                    title="Se libera solo si nadie lo confirma/rechaza en 4 minutos"
+                    className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-1.5 py-px font-semibold text-amber-700 dark:border-amber-700/60 dark:bg-amber-900/30 dark:text-amber-300"
+                    title="Este depósito fue traído de rezagados a hoy: 'Recibido' ya no refleja la fecha/hora real en que el vendedor lo subió."
                   >
-                    <Hourglass className="h-3.5 w-3.5" />
-                    {formatLockRemaining(lockRemainingMs)}
+                    Orig.: {originalReceivedText}
                   </span>
                 )}
-                <span
-                  className={`inline-flex items-center space-x-2 rounded-lg px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] ${statusColor}`}
-                >
-                  <StatusIcon className="h-3.5 w-3.5" />
-                  <span>{statusLabel}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIsContactModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                >
-                  <Phone className="h-3.5 w-3.5" />
-                  Contacto
-                </button>
-                {deposit.estado === "rechazado" && (
-                  <button
-                    type="button"
-                    onClick={handleRestoreToPending}
-                    disabled={isProcessing}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800 transition-colors hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-800 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-900/50"
-                    title="Restaurar depósito a pendiente"
-                  >
-                    <Clock className="h-3.5 w-3.5" />
-                    Pendiente
-                  </button>
+                {deposit.riesgo && (
+                  <span className="danger-blink inline-flex items-center gap-0.5 rounded-full border border-red-400 bg-red-100 px-1.5 py-px font-bold uppercase text-red-700 dark:border-red-700 dark:bg-red-900/40 dark:text-red-200">
+                    <AlertTriangle className="h-3 w-3" />
+                    Riesgo · Revisar
+                  </span>
                 )}
-                <button
-                  onClick={onClose}
-                  className="rounded-full p-1 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                  title="Cerrar ventana"
-                  aria-label="Cerrar ventana"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                {deposit.pendiente_regularizar && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full border border-yellow-400 bg-yellow-100 px-1.5 py-px font-bold uppercase text-yellow-800 dark:border-yellow-600 dark:bg-yellow-900/40 dark:text-yellow-200">
+                    <FileText className="h-3 w-3" />
+                    Pend. regularizar
+                  </span>
+                )}
               </div>
             </div>
 
+            {deposit.estado === "rechazado" &&
+              rejectedObservationText.length > 0 && (
+                <div
+                  className="border-b border-red-200 bg-red-50 px-3 py-1 text-xs text-red-800 dark:border-red-900/40 dark:bg-red-950/25 dark:text-red-100"
+                  title={rejectedObservationSummary}
+                >
+                  <div className="flex items-start gap-2">
+                    <div className="shrink-0 font-semibold text-red-600 dark:text-red-300">
+                      Observación del rechazo:
+                    </div>
+                    <div className="min-w-0 flex-1 whitespace-pre-wrap break-words leading-tight">
+                      {rejectedObservationSummary}
+                    </div>
+                  </div>
+                </div>
+              )}
+
             <div className="flex-1 overflow-hidden px-2 py-2">
-              <div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden">
-                <div className="shrink-0 rounded-2xl border border-slate-200 bg-white/95 p-2 shadow-lg shadow-slate-200/70 backdrop-blur-sm dark:border-zinc-700 dark:bg-zinc-900/85 dark:shadow-black/20">
+              <div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden">
+                <div className="shrink-0 rounded-lg border border-gray-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900">
                   <div className="space-y-2">
+                    <h4 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">
+                      Datos del depósito
+                    </h4>
                     {/* Empresa + Cliente, después Banco/Moneda/Anexo y
                         Importe/Nro.op/Fecha en tríos -- mismo agrupamiento
                         que ya usa el side panel de AppExtension (ver
@@ -1777,7 +1824,7 @@ const DepositDetailModal = ({
                         igual en los dos lugares. */}
                     <div className="grid grid-cols-2 gap-1.5">
                       <div className="space-y-0.5">
-                        <label className="block text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                        <label className="block text-xs font-medium text-gray-600 dark:text-zinc-400">
                           Empresa <span className="text-red-500 dark:text-red-400">*</span>
                         </label>
                         <select
@@ -1786,10 +1833,10 @@ const DepositDetailModal = ({
                           value={editableData.empresa_id}
                           onChange={handleChange}
                           disabled={isFieldsOnlyEdit ? false : isFullEditDisabled}
-                          className={`w-full rounded-xl border px-2.5 py-1 text-lg outline-none transition-colors focus:ring-2 ${
+                          className={`w-full rounded-lg border px-2.5 py-1.5 text-sm outline-none transition-colors focus:ring-2 ${
                             !editableData.empresa_id
                               ? "border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-900/20"
-                              : "border-slate-300 bg-white dark:border-zinc-700 dark:bg-zinc-950"
+                              : "border-gray-300 bg-white dark:border-zinc-700 dark:bg-zinc-950"
                           }`}
                         >
                           <option value="">Seleccionar</option>
@@ -1802,7 +1849,7 @@ const DepositDetailModal = ({
                       </div>
 
                       <div className="space-y-0.5">
-                        <label className="block text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                        <label className="block text-xs font-medium text-gray-600 dark:text-zinc-400">
                           Cliente
                         </label>
                         <input
@@ -1811,7 +1858,7 @@ const DepositDetailModal = ({
                           value={editableData.cliente}
                           onChange={handleChange}
                           disabled={isFieldsOnlyEdit ? false : isFullEditDisabled}
-                          className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-lg outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                          className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                           placeholder="Nombre del cliente"
                         />
                       </div>
@@ -1821,7 +1868,7 @@ const DepositDetailModal = ({
                       (deposit.estado === "procesado" || deposit.estado === "confirmado") && (
                       <div className="grid grid-cols-1 gap-1.5">
                         <div className="space-y-0.5">
-                          <label className="block text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                          <label className="block text-xs font-medium text-gray-600 dark:text-zinc-400">
                             Últimos 4 Dígitos de la Tarjeta
                           </label>
                           <input
@@ -1832,10 +1879,10 @@ const DepositDetailModal = ({
                             value={editableData.numero_tarjeta}
                             onChange={handleChange}
                             disabled={isFieldsOnlyEdit ? false : isFullEditDisabled}
-                            className={`w-full rounded-xl border px-2.5 py-1 text-lg outline-none transition-colors focus:ring-2 ${
+                            className={`w-full rounded-lg border px-2.5 py-1.5 text-sm outline-none transition-colors focus:ring-2 ${
                               !editableData.numero_tarjeta
                                 ? "border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-900/20"
-                                : "border-slate-300 bg-white dark:border-zinc-700 dark:bg-zinc-950"
+                                : "border-gray-300 bg-white dark:border-zinc-700 dark:bg-zinc-950"
                             }`}
                             placeholder="Ej: 7801"
                           />
@@ -1845,7 +1892,7 @@ const DepositDetailModal = ({
 
                     <div className="grid grid-cols-3 gap-1.5">
                       <div className="space-y-0.5">
-                        <label className="block text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                        <label className="block text-xs font-medium text-gray-600 dark:text-zinc-400">
                           Banco <span className="text-red-500 dark:text-red-400">*</span>
                         </label>
                         <select
@@ -1854,10 +1901,10 @@ const DepositDetailModal = ({
                           value={editableData.banco_id}
                           onChange={handleChange}
                           disabled={isFieldsOnlyEdit ? false : isFullEditDisabled}
-                          className={`w-full rounded-xl border px-2.5 py-1 text-lg font-mono outline-none transition-colors focus:ring-2 ${
+                          className={`w-full rounded-lg border px-2.5 py-1.5 text-sm font-mono outline-none transition-colors focus:ring-2 ${
                             !editableData.banco_id
                               ? "border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-900/20"
-                              : "border-slate-300 bg-white dark:border-zinc-700 dark:bg-zinc-950"
+                              : "border-gray-300 bg-white dark:border-zinc-700 dark:bg-zinc-950"
                           }`}
                         >
                           <option value="">Seleccionar</option>
@@ -1870,7 +1917,7 @@ const DepositDetailModal = ({
                       </div>
 
                       <div className="space-y-0.5">
-                        <label className="block text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                        <label className="block text-xs font-medium text-gray-600 dark:text-zinc-400">
                           Moneda <span className="text-red-500 dark:text-red-400">*</span>
                         </label>
                         <select
@@ -1880,7 +1927,7 @@ const DepositDetailModal = ({
                           onChange={handleChange}
                           disabled={isFieldsOnlyEdit ? true : isFullEditDisabled}
                           title={motivoVisible(campoVerificacion(verificacionOcr, "moneda")) || undefined}
-                          className={`w-full rounded-xl border px-2.5 py-1 text-lg outline-none transition-colors focus:ring-2 ${
+                          className={`w-full rounded-lg border px-2.5 py-1.5 text-sm outline-none transition-colors focus:ring-2 ${
                             !selectedMoneda
                               ? "border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-900/20"
                               : claseSegunAccion(campoVerificacion(verificacionOcr, "moneda")?.accion, { compact: true })
@@ -1891,7 +1938,7 @@ const DepositDetailModal = ({
                           <option value="USD">Dólares (USD)</option>
                         </select>
                         {motivoVisible(campoVerificacion(verificacionOcr, "moneda")) && (
-                          <p className="flex items-center gap-1 truncate text-[8px] leading-tight text-gray-500 dark:text-zinc-400">
+                          <p className="flex items-center gap-1 truncate text-[10px] leading-tight text-gray-500 dark:text-zinc-400">
                             <CompactVerificacionIcon accion={campoVerificacion(verificacionOcr, "moneda")?.accion} />
                             {motivoVisible(campoVerificacion(verificacionOcr, "moneda"))}
                           </p>
@@ -1899,7 +1946,7 @@ const DepositDetailModal = ({
                       </div>
 
                       <div className="space-y-0.5">
-                        <label className="block text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                        <label className="block text-xs font-medium text-gray-600 dark:text-zinc-400">
                           Anexo <span className="text-red-500 dark:text-red-400">*</span>
                         </label>
                         <select
@@ -1908,10 +1955,10 @@ const DepositDetailModal = ({
                           value={editableData.anexo}
                           onChange={handleChange}
                           disabled={isFieldsOnlyEdit ? false : isFullEditDisabled}
-                          className={`w-full rounded-xl border px-2.5 py-1 text-lg font-mono outline-none transition-colors focus:ring-2 ${
+                          className={`w-full rounded-lg border px-2.5 py-1.5 text-sm font-mono outline-none transition-colors focus:ring-2 ${
                             !editableData.anexo
                               ? "border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-900/20"
-                              : "border-slate-300 bg-white dark:border-zinc-700 dark:bg-zinc-950"
+                              : "border-gray-300 bg-white dark:border-zinc-700 dark:bg-zinc-950"
                           }`}
                         >
                           <option value="">{filteredAnexos.length === 0 ? "N/A" : "Seleccionar"}</option>
@@ -1926,7 +1973,7 @@ const DepositDetailModal = ({
 
                     <div className="grid grid-cols-3 gap-1.5">
                       <div className="space-y-0.5">
-                        <label className="flex items-center justify-between gap-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                        <label className="flex items-center justify-between gap-2 text-xs font-medium text-gray-600 dark:text-zinc-400">
                           <span>Importe</span>
                           <button
                             type="button"
@@ -1946,12 +1993,12 @@ const DepositDetailModal = ({
                           value={editableData.monto}
                           onChange={handleChange}
                           disabled={isFieldsOnlyEdit ? true : isFullEditDisabled}
-                          className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-lg font-mono text-right outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                          className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm font-semibold font-mono text-right outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                           placeholder="0.00"
                           step="0.01"
                         />
                         {motivoVisible(campoVerificacion(verificacionOcr, "monto")) && (
-                          <p className="flex items-center gap-1 truncate text-[8px] leading-tight text-gray-500 dark:text-zinc-400">
+                          <p className="flex items-center gap-1 truncate text-[10px] leading-tight text-gray-500 dark:text-zinc-400">
                             <CompactVerificacionIcon accion={campoVerificacion(verificacionOcr, "monto")?.accion} />
                             {motivoVisible(campoVerificacion(verificacionOcr, "monto"))}
                           </p>
@@ -1959,7 +2006,7 @@ const DepositDetailModal = ({
                       </div>
 
                       <div className="space-y-0.5">
-                        <label className="flex items-center justify-between gap-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                        <label className="flex items-center justify-between gap-2 text-xs font-medium text-gray-600 dark:text-zinc-400">
                           <span>Nro. op.</span>
                           <button
                             type="button"
@@ -1979,13 +2026,13 @@ const DepositDetailModal = ({
                           value={editableData.numero_operacion_banco}
                           onChange={handleChange}
                           disabled={isFieldsOnlyEdit ? true : isFullEditDisabled}
-                          className={`w-full rounded-xl border px-2.5 py-1 text-lg font-mono outline-none transition-colors focus:ring-2 ${nroOperacionClasses}`}
+                          className={`w-full rounded-lg border px-2.5 py-1.5 text-sm font-semibold font-mono outline-none transition-colors focus:ring-2 ${nroOperacionClasses}`}
                           placeholder="pega la operacion"
                         />
                       </div>
 
                       <div className="space-y-0.5">
-                        <label className="flex items-center justify-between gap-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                        <label className="flex items-center justify-between gap-2 text-xs font-medium text-gray-600 dark:text-zinc-400">
                           <span>Fecha depósito</span>
                           <button
                             type="button"
@@ -2007,10 +2054,10 @@ const DepositDetailModal = ({
                           value={editableData.fecha_deposito}
                           onChange={handleChange}
                           disabled={isFieldsOnlyEdit ? true : isFullEditDisabled}
-                          className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-lg text-slate-900 outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                          className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-900 outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                         />
                         {motivoVisible(campoVerificacion(verificacionOcr, "fecha_deposito")) && (
-                          <p className="flex items-center gap-1 truncate text-[8px] leading-tight text-gray-500 dark:text-zinc-400">
+                          <p className="flex items-center gap-1 truncate text-[10px] leading-tight text-gray-500 dark:text-zinc-400">
                             <CompactVerificacionIcon accion={campoVerificacion(verificacionOcr, "fecha_deposito")?.accion} />
                             {motivoVisible(campoVerificacion(verificacionOcr, "fecha_deposito"))}
                           </p>
@@ -2022,10 +2069,10 @@ const DepositDetailModal = ({
                       <button
                         type="button"
                         onClick={handleCheckDuplicatesWithFeedback}
-                        className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-rose-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={isProcessing || !canCheckDuplicates}
                       >
-                        <AlertCircle className="h-4 w-4" />
+                        <AlertCircle className="h-3.5 w-3.5" />
                         Duplicados
                       </button>
 
@@ -2033,17 +2080,32 @@ const DepositDetailModal = ({
                           antiguo agrupados en un fondo tenue para que no
                           compitan en peso visual con Duplicados/Rechazar,
                           que son las acciones críticas de esta barra. */}
-                      {(isDepositAntiguo(deposit) || canRegularize) && (
+                      {(deposit.estado === "rechazado" || isDepositAntiguo(deposit) || canRegularize) && (
                         <div className="flex shrink-0 flex-nowrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50/70 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-800/40">
+                          {/* Rechazado: "Volver a pendiente" vive acá (antes era
+                              el botón "Pendiente" de la cabecera), igual que en
+                              la botonera del modal completo. */}
+                          {deposit.estado === "rechazado" && (
+                            <button
+                              type="button"
+                              onClick={handleRestoreToPending}
+                              disabled={isProcessing}
+                              className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-amber-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
+                              title="Restaurar depósito a pendiente"
+                            >
+                              <Clock className="h-3.5 w-3.5" />
+                              Volver a pendiente
+                            </button>
+                          )}
                           {isDepositAntiguo(deposit) && (
                             <button
                               type="button"
                               onClick={openSqlMovementsModal}
                               disabled={isProcessing}
-                              className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-slate-700 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                              className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-slate-700 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                               title="Ver movimientos SQL por identificar"
                             >
-                              <Search className="h-4 w-4" />
+                              <Search className="h-3.5 w-3.5" />
                               SQL
                             </button>
                           )}
@@ -2057,10 +2119,10 @@ const DepositDetailModal = ({
                                 type="button"
                                 onClick={handleMarkRegularize}
                                 disabled={isMarkingRegularize}
-                                className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-amber-900/30 dark:text-amber-300 dark:hover:bg-amber-900/50"
+                                className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-amber-100 px-3 py-1.5 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-amber-900/30 dark:text-amber-300 dark:hover:bg-amber-900/50"
                                 title="Marcar para regularizar el voucher"
                               >
-                                <AlertTriangle className="h-4 w-4" />
+                                <AlertTriangle className="h-3.5 w-3.5" />
                                 Regularizar
                               </button>
                             )}
@@ -2069,67 +2131,71 @@ const DepositDetailModal = ({
                               <button
                                 type="button"
                                 onClick={() => setShowRegularizeUpload(true)}
-                                className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-purple-100 px-3 py-2 text-xs font-semibold text-purple-800 transition-colors hover:bg-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:hover:bg-purple-900/50"
+                                className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-purple-100 px-3 py-1.5 text-sm font-medium text-purple-800 transition-colors hover:bg-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:hover:bg-purple-900/50"
                                 title="Subir la nueva imagen/pdf del voucher"
                               >
-                                <UploadCloud className="h-4 w-4" />
+                                <UploadCloud className="h-3.5 w-3.5" />
                                 Subir imagen
                               </button>
                               <button
                                 type="button"
                                 onClick={handleUnmarkRegularize}
                                 disabled={isMarkingRegularize}
-                                className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-gray-200 px-3 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-600"
+                                className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-600"
                                 title="Quitar la marca de regularizar"
                               >
-                                <XCircle className="h-4 w-4" />
+                                <XCircle className="h-3.5 w-3.5" />
                                 Quitar marca
                               </button>
                             </>
                           )}
-                          {canRegularize && !depositIsAntiguo && (
+                          {canRegularize && !depositIsAntiguo && deposit.estado !== "confirmado" && deposit.estado !== "rechazado" && (
                             <button
                               type="button"
                               onClick={handleMarkAntiguo}
                               disabled={isMarkingAntiguo}
-                              className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
+                              className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
                               title="Marcar este depósito como antiguo manualmente"
                             >
-                              <Clock className="h-4 w-4" />
+                              <Clock className="h-3.5 w-3.5" />
                               Marcar antiguo
                             </button>
                           )}
-                          {canRegularize && depositIsAntiguo && (
+                          {canRegularize && depositIsAntiguo && deposit.estado !== "confirmado" && deposit.estado !== "rechazado" && (
                             <button
                               type="button"
                               onClick={handleUnmarkAntiguo}
                               disabled={isMarkingAntiguo}
-                              className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-slate-300 px-3 py-2 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-600 dark:text-slate-100 dark:hover:bg-slate-500"
+                              className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-400 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-600 dark:text-slate-100 dark:hover:bg-slate-500"
                               title="Quitar la marca de antiguo"
                             >
-                              <RotateCw className="h-4 w-4" />
+                              <RotateCw className="h-3.5 w-3.5" />
                               Quitar antiguo
                             </button>
                           )}
                         </div>
                       )}
 
-                      <button
-                        type="button"
-                        onClick={() => setIsRejectionModalOpen(true)}
-                        disabled={isProcessing}
-                        className="shrink-0 inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <Ban className="h-4 w-4" />
-                        Rechazar
-                      </button>
+                      {/* Depósito ya resuelto: sin decisión que tomar (misma
+                          regla que la botonera del modal completo). */}
+                      {deposit.estado !== "confirmado" && deposit.estado !== "rechazado" && (
+                        <button
+                          type="button"
+                          onClick={() => setIsRejectionModalOpen(true)}
+                          disabled={isProcessing}
+                          className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <Ban className="h-3.5 w-3.5" />
+                          Rechazar
+                        </button>
+                      )}
                     </div>
 
                     {/* Barra de estado: línea 1 = duplicados (incluye "comprobando…"
                         y los avisos pendientes, p. ej. N° del voucher); línea 2 =
                         resultado de la búsqueda en la pestaña del banco. */}
                     <div
-                      className={`flex w-full flex-none items-center justify-between gap-3 rounded-xl border px-3 py-2 text-[10px] ${
+                      className={`flex w-full flex-none items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs ${
                         isChecking
                           ? "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/50 dark:bg-blue-900/30 dark:text-blue-200"
                           : checkResult.checked
@@ -2160,7 +2226,7 @@ const DepositDetailModal = ({
                         comentario largo. Solo un link por evento, sin
                         motivo/observaciones (no hay espacio en este panel). */}
                     {canRegularize && rechazosHistorial.length > 0 && (
-                      <div className="flex w-full flex-none flex-wrap items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px] dark:border-amber-900/50 dark:bg-amber-900/20">
+                      <div className="flex w-full flex-none flex-wrap items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-xs dark:border-amber-900/50 dark:bg-amber-900/20">
                         <span className="inline-flex items-center gap-1 font-semibold text-amber-800 dark:text-amber-200">
                           <AlertTriangle className="h-3 w-3" />
                           Rechazado antes ({rechazosHistorial.length}):
@@ -2183,8 +2249,8 @@ const DepositDetailModal = ({
 
                   </div>
                 </div>
-              <div className="flex min-h-0 flex-1 self-stretch flex-col rounded-2xl border border-slate-200 bg-white/95 p-2 shadow-lg shadow-slate-200/70 backdrop-blur-sm dark:border-zinc-700 dark:bg-zinc-900/85 dark:shadow-black/20">
-                <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/10 bg-black/80">
+              <div className="flex min-h-0 flex-1 self-stretch flex-col rounded-lg border border-gray-200 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-900">
+                <div className="relative min-h-0 flex-1 overflow-hidden rounded-md border border-gray-200 bg-black/80 dark:border-zinc-700">
                   {/* Rotar/Abrir flotan sobre la imagen (esquina superior
                       derecha) en vez de una fila aparte arriba -- el nombre
                       del cliente ya se ve en la cabecera (campo Cliente), no
@@ -2266,12 +2332,12 @@ const DepositDetailModal = ({
                   onClick={() => setIsContactModalOpen(false)}
                 >
                   <div
-                    className="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-900"
+                    className="w-full max-w-3xl overflow-hidden rounded-lg bg-white shadow-xl dark:bg-zinc-900"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/70">
+                    <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
                       <div>
-                        <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                        <h3 className="text-base font-semibold text-gray-900 dark:text-zinc-100">
                           Datos del contacto
                         </h3>
                         <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -2293,9 +2359,9 @@ const DepositDetailModal = ({
                         {compactContactRows.map((row) => (
                           <div
                             key={row.label}
-                            className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-zinc-700 dark:bg-zinc-800/60"
+                            className="rounded-lg border border-gray-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-800/60"
                           >
-                            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                            <div className="text-xs font-medium text-gray-600 dark:text-zinc-400">
                               {row.label}
                             </div>
                             <div className="mt-1 break-words text-sm font-mono text-slate-900 dark:text-slate-100">
@@ -2306,7 +2372,7 @@ const DepositDetailModal = ({
                       </div>
                     </div>
 
-                    <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/70">
+                    <div className="flex justify-end gap-2 border-t border-gray-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
                       <button
                         type="button"
                         onClick={() => setIsContactModalOpen(false)}
@@ -2328,7 +2394,7 @@ const DepositDetailModal = ({
                   }}
                 >
                   <div
-                    className="w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-900"
+                    className="w-full max-w-4xl overflow-hidden rounded-lg bg-white shadow-xl dark:bg-zinc-900"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex items-start justify-between gap-3 border-b border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900/40 dark:bg-emerald-900/20">
@@ -2337,7 +2403,7 @@ const DepositDetailModal = ({
                           <CheckCircle className="h-5 w-5 text-white" />
                         </div>
                         <div>
-                          <h3 className="text-lg font-bold text-emerald-900 dark:text-emerald-100">
+                          <h3 className="text-base font-semibold text-emerald-900 dark:text-emerald-100">
                             Sin duplicados
                           </h3>
                           <p className="text-sm text-emerald-700 dark:text-emerald-200">
@@ -2359,8 +2425,8 @@ const DepositDetailModal = ({
                     </div>
 
                     <div className="p-4">
-                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
-                        <div className="mb-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+                      <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800/60">
+                        <div className="mb-2 text-sm font-semibold text-gray-900 dark:text-zinc-100">
                           Datos de la tienda
                         </div>
                         <div className="whitespace-pre-line rounded-lg border border-slate-200 bg-white px-4 py-3 font-mono text-sm leading-6 text-slate-900 dark:border-slate-700 dark:bg-zinc-950/30 dark:text-slate-100">
@@ -2369,7 +2435,10 @@ const DepositDetailModal = ({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 border-t border-slate-200 bg-slate-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/70">
+                    {/* Confirmado/rechazado: no se ofrece Confirmar (misma
+                        regla que la botonera del modal completo). */}
+                    {deposit.estado !== "confirmado" && deposit.estado !== "rechazado" && (
+                    <div className="flex flex-wrap justify-end gap-2 border-t border-gray-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
                       <button
                         type="button"
                         onClick={() => handleConfirmDepositWithFeedback(closeDuplicateModal)}
@@ -2381,6 +2450,7 @@ const DepositDetailModal = ({
                         Confirmar
                       </button>
                     </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -2394,7 +2464,7 @@ const DepositDetailModal = ({
                   }}
                 >
                   <div
-                    className="flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-zinc-800"
+                    className="flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-white shadow-xl dark:bg-zinc-800"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex items-center justify-between border-b border-gray-200 bg-red-50 p-4 dark:border-zinc-700 dark:bg-red-900/20">
@@ -2403,7 +2473,7 @@ const DepositDetailModal = ({
                           <AlertCircle className="h-5 w-5 text-white" />
                         </div>
                         <div>
-                          <h3 className="text-lg font-bold text-red-900 dark:text-red-100">
+                          <h3 className="text-base font-semibold text-red-900 dark:text-red-100">
                             Depósitos Duplicados Encontrados
                           </h3>
                           <p className="text-sm text-red-700 dark:text-red-300">
@@ -2424,8 +2494,8 @@ const DepositDetailModal = ({
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-4">
-                      <div className="mb-3 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900/50 dark:bg-red-950/20">
-                        <div className="text-sm font-bold text-red-900 dark:text-red-100">
+                      <div className="mb-3 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900/50 dark:bg-red-950/20">
+                        <div className="text-sm font-semibold text-red-900 dark:text-red-100">
                           Depósitos duplicados encontrados
                         </div>
                         <div className="mt-1 text-sm text-red-700 dark:text-red-200">
@@ -2440,18 +2510,18 @@ const DepositDetailModal = ({
                           return (
                             <div
                               key={dup.id || `${dup.numero_operacion_banco || dup.numero_operacion || "dup"}-${index}`}
-                              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900"
+                              className="rounded-lg border border-gray-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900"
                             >
                               <div className="flex items-start justify-between gap-3">
                                 <div>
-                                  <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
+                                  <div className="text-xs font-medium text-gray-600 dark:text-zinc-400">
                                     Duplicado #{index + 1}
                                   </div>
                                   <div className="mt-1 text-sm font-bold text-slate-900 dark:text-slate-100">
                                     {dup.sucursal?.nombre || "Sin sucursal"}
                                   </div>
                                 </div>
-                                <span className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] ${statusInfo.color}`}>
+                                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${statusInfo.color}`}>
                                   <StatusIcon className="h-3.5 w-3.5" />
                                   {statusInfo.label}
                                 </span>
@@ -2459,7 +2529,7 @@ const DepositDetailModal = ({
 
                               <div className="mt-4 grid gap-2 text-sm">
                                 <div className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-zinc-800/70">
-                                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                                  <div className="text-xs font-medium text-gray-600 dark:text-zinc-400">
                                     Empresa
                                   </div>
                                   <div className="mt-0.5 font-medium text-slate-900 dark:text-slate-100">
@@ -2467,7 +2537,7 @@ const DepositDetailModal = ({
                                   </div>
                                 </div>
                                 <div className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-zinc-800/70">
-                                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                                  <div className="text-xs font-medium text-gray-600 dark:text-zinc-400">
                                     Banco
                                   </div>
                                   <div className="mt-0.5 font-medium text-slate-900 dark:text-slate-100">
@@ -2475,7 +2545,7 @@ const DepositDetailModal = ({
                                   </div>
                                 </div>
                                 <div className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-zinc-800/70">
-                                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                                  <div className="text-xs font-medium text-gray-600 dark:text-zinc-400">
                                     Nro. operación
                                   </div>
                                   <div className="mt-0.5 font-mono font-medium text-slate-900 dark:text-slate-100">
@@ -2483,7 +2553,7 @@ const DepositDetailModal = ({
                                   </div>
                                 </div>
                                 <div className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-zinc-800/70">
-                                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                                  <div className="text-xs font-medium text-gray-600 dark:text-zinc-400">
                                     Importe
                                   </div>
                                   <div className="mt-0.5 font-mono font-medium text-slate-900 dark:text-slate-100">
@@ -2491,7 +2561,7 @@ const DepositDetailModal = ({
                                   </div>
                                 </div>
                                 <div className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-zinc-800/70">
-                                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                                  <div className="text-xs font-medium text-gray-600 dark:text-zinc-400">
                                     Fecha depósito
                                   </div>
                                   <div className="mt-0.5 font-medium text-slate-900 dark:text-slate-100">
@@ -2499,7 +2569,7 @@ const DepositDetailModal = ({
                                   </div>
                                 </div>
                                 <div className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-zinc-800/70">
-                                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                                  <div className="text-xs font-medium text-gray-600 dark:text-zinc-400">
                                     Fecha registro
                                   </div>
                                   <div className="mt-0.5 font-medium text-slate-900 dark:text-slate-100">
@@ -2507,7 +2577,7 @@ const DepositDetailModal = ({
                                   </div>
                                 </div>
                                 <div className="rounded-lg bg-slate-50 px-3 py-2 dark:bg-zinc-800/70 md:col-span-2">
-                                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                                  <div className="text-xs font-medium text-gray-600 dark:text-zinc-400">
                                     Personal
                                   </div>
                                   <div className="mt-0.5 font-medium text-slate-900 dark:text-slate-100">
@@ -2521,7 +2591,7 @@ const DepositDetailModal = ({
                       </div>
                     </div>
 
-                    <div className="flex justify-end border-t border-gray-200 bg-gray-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/50">
+                    <div className="flex justify-end border-t border-gray-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-800">
                       <button
                         onClick={() => {
                           setDuplicateModalMode("none");
@@ -2544,7 +2614,7 @@ const DepositDetailModal = ({
               onClick={closeCompactToast}
             >
               <div
-                className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-2xl dark:bg-zinc-900"
+                className="w-full max-w-md rounded-lg bg-white p-8 text-center shadow-xl dark:bg-zinc-900"
                 onClick={(event) => event.stopPropagation()}
               >
                 <div
@@ -2588,6 +2658,7 @@ const DepositDetailModal = ({
               onClose={() => setIsRejectionModalOpen(false)}
               onConfirm={handleConfirmRejection}
               initialReason={duplicateRejectionReason}
+              deposit={deposit}
             />
           )}
           {isPickerOpen && (
@@ -2680,18 +2751,33 @@ const DepositDetailModal = ({
               : "max-w-7xl max-h-[85vh] h-[85vh] md:max-h-[93vh] md:h-[93vh] rounded-xl"
           }`}
         >
-          <div className="flex items-center justify-between p-2 md:p-4 border-b border-gray-200 dark:border-zinc-700 flex-shrink-0">
-            <div className="flex items-center space-x-2 md:space-x-3">
-              <div className="p-1.5 md:p-2 bg-blue-100 dark:bg-blue-900/50 rounded-lg">
-                <FileText className="h-4 w-4 md:h-5 md:w-5 text-blue-600 dark:text-blue-400" />
-              </div>
-              <div>
-                <h2 className="text-sm md:text-base font-bold text-gray-900 dark:text-zinc-100">
-                  Detalle del Depósito
-                </h2>
-                <div className="hidden sm:flex items-center gap-4 mt-1.5 text-sm md:text-base">
+          <div className="flex items-center justify-between gap-3 px-3 py-2 md:px-5 md:py-2.5 border-b border-gray-200 dark:border-zinc-700 flex-shrink-0">
+            <div className="flex min-w-0 flex-1 items-center">
+              {/* Cabecera en una sola línea: importe · empresa · banco · op ·
+                  tiempos. Antes ocupaba tres renglones con poca información. */}
+              <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+                <div className="flex shrink-0 items-center gap-2">
+                  <h2 className="text-lg font-bold tabular-nums text-gray-900 dark:text-zinc-100">
+                    {Number(deposit.monto || 0).toLocaleString("es-ES", { minimumFractionDigits: 2 })}
+                  </h2>
+                  <span
+                    className={`rounded-md border px-1.5 py-0.5 text-xs font-bold ${
+                      String(deposit.moneda || "").toUpperCase() === "USD"
+                        ? "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700"
+                        : "bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700"
+                    }`}
+                  >
+                    {String(deposit.moneda || "").toUpperCase() === "USD" ? "USD" : "S/"}
+                  </span>
+                </div>
+                <p className="min-w-0 truncate text-[13px] text-gray-600 dark:text-zinc-300">
+                  {[deposit.empresa?.nombre, deposit.banco?.abreviatura, deposit.numero_operacion ? `Op. ${deposit.numero_operacion}` : null]
+                    .filter(Boolean)
+                    .join(" · ") || "Detalle del depósito"}
+                </p>
+                <div className="hidden sm:flex items-center gap-4 text-[13px]">
                   <span className="text-gray-600 dark:text-zinc-400">
-                    📅 Recibido:{" "}
+                    Recibido:{" "}
                     <strong className="text-blue-600 dark:text-blue-400">
                       {receivedDate} {receivedTime}
                     </strong>
@@ -2772,18 +2858,6 @@ const DepositDetailModal = ({
                 </button>
               )}
 
-              {deposit.estado === "rechazado" && (
-                <button
-                  type="button"
-                  onClick={handleRestoreToPending}
-                  disabled={isProcessing}
-                  className="flex items-center space-x-2 px-2 md:px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                  title="Restaurar depósito a pendiente"
-                >
-                  <Clock className="h-4 w-4" />
-                  <span className="hidden md:inline">Pendiente</span>
-                </button>
-              )}
 
               {/* Chatwoot desactivado */}
               {false && (
@@ -2836,7 +2910,7 @@ const DepositDetailModal = ({
           {deposit.estado === "rechazado" &&
             rejectedObservationText.length > 0 && (
               <div
-                className="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 dark:border-red-900/40 dark:bg-red-950/25 dark:text-red-100"
+                className="border-b border-red-200 bg-red-50 px-5 py-1.5 text-[13px] text-red-800 dark:border-red-900/40 dark:bg-red-950/25 dark:text-red-100"
                 title={rejectedObservationSummary}
               >
                 <div className="flex items-start gap-2">
@@ -2854,20 +2928,20 @@ const DepositDetailModal = ({
 
           <div
             className={`flex-1 min-h-0 overflow-y-auto lg:overflow-hidden ${
-              isCompactPresentation ? "p-2.5 md:p-3" : "p-4"
-            } bg-gray-50/50 dark:bg-zinc-900/50`}
+              isCompactPresentation ? "p-2.5 md:p-3" : "p-0"
+            } bg-white dark:bg-zinc-800`}
           >
             {/* lg:grid-rows-[minmax(0,1fr)]: fija la fila al alto disponible. Sin
                 esto la fila "auto" crecía al alto del contenido de la columna
                 izquierda, el contenedor (overflow-hidden) la recortaba y las
                 tarjetas de abajo (historiales, corrección) quedaban
                 inaccesibles en vez de scrollear. */}
-            <div className={`grid h-full grid-cols-1 lg:grid-rows-[minmax(0,1fr)] ${isCompactPresentation ? "gap-4 items-stretch lg:grid-cols-[minmax(0,1.08fr)_minmax(340px,0.92fr)]" : "gap-6 lg:grid-cols-9"}`}>
-              <div className="space-y-3 lg:col-span-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-2">
+            <div className={`grid h-full grid-cols-1 lg:grid-rows-[minmax(0,1fr)] ${isCompactPresentation ? "gap-4 items-stretch lg:grid-cols-[minmax(0,1.08fr)_minmax(340px,0.92fr)]" : "gap-0 lg:grid-cols-9"}`}>
+              <div className={`space-y-5 lg:h-full lg:min-h-0 lg:overflow-y-auto ${isCompactPresentation ? "lg:col-span-3 lg:pr-2" : "lg:order-2 lg:col-span-4 px-5 py-5 md:px-7"}`}>
                 <div
-                  className={`relative w-full bg-slate-50 dark:bg-slate-800/50 border border-gray-200 dark:border-zinc-700 border-l-4 ${getCardBorderColor(
+                  className={`relative w-full bg-white dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 border-l-4 ${getCardBorderColor(
                     "form",
-                  )} rounded-lg p-2 shadow-md dark:shadow-black/30 hover:shadow-lg hover:shadow-slate-500/50 dark:hover:shadow-slate-400/40 transition-shadow duration-300`}
+                  )} rounded-lg p-4`}
                 >
                   {/* Mientras no llega el detalle completo (GET /v1/deposits/{id})
                       no mostramos el formulario a medias (empresa/anexo en rojo,
@@ -2898,11 +2972,11 @@ const DepositDetailModal = ({
                     deposit={deposit}
                   />
                   {!isFieldsOnlyEdit && (
-                    <div className="mt-4 pt-3 border-t border-dashed border-gray-200 dark:border-zinc-700">
+                    <div className="mt-4 pt-4 border-t border-gray-100 dark:border-zinc-700">
                       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                         <div>
-                          <h4 className="text-base font-semibold text-gray-800 dark:text-zinc-200">
-                            Verificación de Duplicados
+                          <h4 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">
+                            Verificación de duplicados
                           </h4>
                         </div>
                         <button
@@ -2972,11 +3046,11 @@ const DepositDetailModal = ({
                     editingSolicitante
                       ? "border-l-blue-500 dark:border-l-blue-400"
                       : getCardBorderColor("solicitante")
-                  } rounded-lg p-2 shadow-md dark:shadow-black/30 hover:shadow-lg hover:shadow-indigo-500/50 dark:hover:shadow-indigo-400/40 transition-shadow duration-300`}
+                  } rounded-lg p-4`}
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-sm font-semibold text-gray-800 dark:text-zinc-200">
-                      Datos del Solicitante
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">
+                      Solicitante
                     </h4>
                   </div>
 
@@ -3293,13 +3367,18 @@ const DepositDetailModal = ({
                   deposit={deposit}
                   setIsFloatingIframeOpen={setIsFloatingIframeOpen}
                   isLoading={!isDetailLoaded}
+                  layoutClassName={
+                    isCompactPresentation
+                      ? "lg:col-span-6"
+                      : "lg:order-1 lg:col-span-5 bg-gray-50 dark:bg-zinc-900/60 border-b lg:border-b-0 lg:border-r border-gray-200 dark:border-zinc-700 p-5"
+                  }
                 />
             </div>
           </div>
 
           <div
-            className={`flex flex-shrink-0 items-center justify-end gap-2 border-t border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800/50 ${
-              isCompactPresentation ? "rounded-b-2xl p-3" : "rounded-b-xl p-4"
+            className={`flex flex-shrink-0 items-center justify-end gap-2 border-t border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 ${
+              isCompactPresentation ? "rounded-b-2xl p-3" : "rounded-b-xl px-6 py-3.5"
             }`}
           >
             <div className="mr-auto hidden md:flex items-center gap-3 text-xs text-gray-500 dark:text-zinc-400">
@@ -3404,7 +3483,7 @@ const DepositDetailModal = ({
                 >
                   Cancelar
                 </button>
-                {displayVoucherUrl && (
+                {displayVoucherUrl && deposit.estado !== "confirmado" && deposit.estado !== "rechazado" && (
                   <button
                     onClick={() =>
                       trackAction("panel_lateral") ||
@@ -3522,7 +3601,7 @@ const DepositDetailModal = ({
                         Independiente del Estado y de Regularizar -- es otro campo
                         (Condicion), normalmente calculado solo por el backend
                         segun la fecha del voucher. */}
-                    {canRegularize && !depositIsAntiguo && (
+                    {canRegularize && !depositIsAntiguo && deposit.estado !== "confirmado" && deposit.estado !== "rechazado" && (
                       <button
                         onClick={handleMarkAntiguo}
                         disabled={isMarkingAntiguo}
@@ -3533,7 +3612,7 @@ const DepositDetailModal = ({
                         <span>Marcar antiguo</span>
                       </button>
                     )}
-                    {canRegularize && depositIsAntiguo && (
+                    {canRegularize && depositIsAntiguo && deposit.estado !== "confirmado" && deposit.estado !== "rechazado" && (
                       <button
                         onClick={handleUnmarkAntiguo}
                         disabled={isMarkingAntiguo}
@@ -3547,6 +3626,11 @@ const DepositDetailModal = ({
                   </div>
                 )}
 
+                {/* Depósito ya resuelto: no hay decisión que tomar. Confirmado
+                    -> solo Cancelar y Regularizar; Rechazado -> solo Cancelar y
+                    Volver a pendiente (pedido del usuario). */}
+                {deposit.estado !== "confirmado" && deposit.estado !== "rechazado" && (
+                <>
                 {/* Separador antes del par de decisión crítica (Rechazar /
                     Confirmar), para que queden agrupados y no se confundan
                     con las acciones administrativas de arriba. */}
@@ -3583,6 +3667,8 @@ const DepositDetailModal = ({
                     </span>
                   </button>
                 </div>
+                </>
+                )}
               </>
             )}
           </div>
@@ -3617,6 +3703,7 @@ const DepositDetailModal = ({
           onClose={() => setIsRejectionModalOpen(false)}
           onConfirm={handleConfirmRejection}
           initialReason={duplicateRejectionReason}
+          deposit={deposit}
         />
       )}
       {showRegularizeUpload && (

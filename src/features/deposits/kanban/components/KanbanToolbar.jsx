@@ -37,7 +37,23 @@ export function KanbanToolbar({
   viendoHoy = false,
   isPullingRezagados = false,
   onPullRezagados,
+  boardSummary = null,
 }) {
+  // Subtítulo de la cabecera: día que se está viendo + cantidad en tablero.
+  const viewedDateLabel = (() => {
+    if (!specificDate) return "Todas las fechas";
+    const [y, m, d] = String(specificDate).split("-").map(Number);
+    if (!y || !m || !d) return specificDate;
+    const label = new Date(y, m - 1, d).toLocaleDateString("es-PE", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  })();
+  const formatMoney = (value) =>
+    Number(value || 0).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
   const [showMoreFilters, setShowMoreFilters] = useState(false);
   const moreFiltersRef = useRef(null);
   const activeMoreFiltersCount = [amountSearch, branchPersonSearch].filter(
@@ -77,17 +93,35 @@ export function KanbanToolbar({
             vez de reclamar una fila entera solo quando aplica (finanzas/admin
             + viendo el día de hoy). */}
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <h2 className="whitespace-nowrap text-2xl font-bold text-gray-900 dark:text-zinc-100">
+          <div className="min-w-0 shrink">
+            <h2 className="truncate text-2xl font-semibold tracking-tight text-gray-900 dark:text-zinc-100">
               Kanban de Depósitos
             </h2>
+            {!isCompactKanban && (
+              <p className="mt-0.5 text-sm text-gray-500 dark:text-zinc-400">
+                {viewedDateLabel}
+                {boardSummary ? ` · ${boardSummary.total} depósito${boardSummary.total === 1 ? "" : "s"}` : ""}
+              </p>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
             {/* Monitor de "signos vitales" del sistema (internet, servidor y
                 tiempo real). Oculto en el modo extensión / ventana compacta. */}
             {showConnectionStatus && !isCompactKanban && (
               <SystemPulseMonitor realtimeStatus={connectionStatus?.realtimeStatus} />
             )}
-          </div>
-          <div className="flex items-center gap-2">
+            {!isCompactKanban && (
+              <div className="relative hidden lg:block">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 transform text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Buscar..."
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  className="w-48 xl:w-64 rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:focus:border-blue-400 dark:focus:ring-blue-400"
+                />
+              </div>
+            )}
             {puedeTraerRezagados && viendoHoy && (
               <button
                 type="button"
@@ -112,7 +146,7 @@ export function KanbanToolbar({
             en su propia franja con fondo y etiqueta, para que no se lea como
             parte del título ni se confunda con qué son esos números. */}
         {!isCompactKanban && attendedUsersSummary.length > 0 && (
-          <div className="hidden flex-wrap items-center gap-x-2 gap-y-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 lg:flex dark:border-slate-800 dark:bg-slate-900/40">
+          <div className="hidden flex-wrap items-center gap-x-2 gap-y-2 lg:flex">
             <span className="mr-1 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Carga de hoy
             </span>
@@ -122,15 +156,15 @@ export function KanbanToolbar({
                 type="button"
                 onClick={() => handleValidatorFilterToggle(user)}
                 aria-pressed={selectedValidatorFilter?.key === user.key}
-                className={`flex min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 shadow-sm backdrop-blur transition-all ${
+                className={`flex min-w-0 items-center gap-2 rounded-full border py-1 pl-1 pr-3 transition-all ${
                   selectedValidatorFilter?.key === user.key
                     ? "alarm-flash border-red-600 bg-red-100 text-slate-900 shadow-lg shadow-red-500/30 dark:border-red-500 dark:bg-red-200 dark:text-slate-900"
-                    : "border-slate-200 bg-white/90 hover:border-red-300 hover:bg-red-50 dark:border-slate-700 dark:bg-zinc-900/90 dark:hover:border-red-700 dark:hover:bg-red-950/20"
+                    : "border-gray-200 bg-white hover:border-red-300 hover:bg-red-50 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-red-700 dark:hover:bg-red-950/20"
                 }`}
                 title={`${user.name}: ${user.count} depósito${user.count === 1 ? "" : "s"} atendido${user.count === 1 ? "" : "s"}`}
               >
                 <div
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${
+                  className={`flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-full bg-gradient-to-br px-1 ${
                     selectedValidatorFilter?.key === user.key
                       ? "from-red-200 to-red-100 text-slate-900"
                       : "from-slate-800 to-slate-600 text-white dark:from-slate-100 dark:to-slate-300 dark:text-slate-900"
@@ -217,7 +251,7 @@ export function KanbanToolbar({
         </div>
       </div>
 
-      <div className="mb-6 hidden flex-wrap items-center gap-4 rounded-xl border border-gray-200 bg-white/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/40 lg:flex">
+      <div className="mb-4 hidden flex-wrap items-center gap-2 lg:flex">
         {isCompactKanban ? (
           <>
             <div className="relative">
@@ -375,16 +409,26 @@ export function KanbanToolbar({
               </AnimatePresence>
             </div>
 
-            <div className="relative ml-auto">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 transform text-gray-400" />
-              <input
-                type="text"
-                placeholder="Buscar..."
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-10 pr-4 text-gray-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:focus:border-blue-400 dark:focus:ring-blue-400 md:w-56"
-              />
-            </div>
+            {boardSummary && (
+              <div className="ml-auto flex items-center gap-4 text-sm">
+                <span className="text-gray-500 dark:text-zinc-400">
+                  En tablero{" "}
+                  <span className="font-semibold text-gray-900 dark:text-zinc-100">{boardSummary.total}</span>
+                </span>
+                <span className="text-gray-500 dark:text-zinc-400">
+                  Confirmado S/{" "}
+                  <span className="font-semibold tabular-nums text-gray-900 dark:text-zinc-100">
+                    {formatMoney(boardSummary.confirmadoPen)}
+                  </span>
+                </span>
+                <span className="text-gray-500 dark:text-zinc-400">
+                  Confirmado ${" "}
+                  <span className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                    {formatMoney(boardSummary.confirmadoUsd)}
+                  </span>
+                </span>
+              </div>
+            )}
           </>
         )}
       </div>
