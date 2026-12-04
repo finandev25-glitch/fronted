@@ -39,7 +39,7 @@ import { AuthContext } from "../../auth/context/AuthContext.jsx";
 import { apiGet, apiPost, apiPut } from "../../../services/backendApi.js";
 import { isDepositAntiguo } from "../../../utils/depositStatusHelpers.js";
 import {
-  X, User, Building2, CreditCard, Calendar, Clock, DollarSign,
+  X, User, Building2, CreditCard, Calendar, Clock, DollarSign, ArrowLeftRight,
   CheckCircle, XCircle, AlertCircle, FileText, Hash, Building, Info,
   Search, Loader2, Ban, MessageSquare, PanelRightOpen, Save, Fingerprint,
   Eye, AlertTriangle, Phone, FileDown, ExternalLink, UploadCloud, RotateCw,
@@ -143,6 +143,29 @@ const DepositDetailModal = ({
 }) => {
   if (!deposit) return null;
   const isCompactPresentation = presentationMode === "compact";
+
+  // Lado del voucher en el detalle (vista normal): preferencia de CADA
+  // usuario, guardada en este navegador. Por defecto a la izquierda.
+  const VOUCHER_SIDE_KEY = "confirmo-voucher-side";
+  const [voucherSide, setVoucherSide] = useState(() => {
+    try {
+      return localStorage.getItem(VOUCHER_SIDE_KEY) === "right" ? "right" : "left";
+    } catch {
+      return "left";
+    }
+  });
+  const toggleVoucherSide = () => {
+    setVoucherSide((prev) => {
+      const next = prev === "left" ? "right" : "left";
+      try {
+        localStorage.setItem(VOUCHER_SIDE_KEY, next);
+      } catch {
+        // sin localStorage: solo dura esta sesión
+      }
+      return next;
+    });
+  };
+  const voucherOnRight = voucherSide === "right";
   const shouldUseDuplicateModals = isCompactPresentation;
   const { currentUser, users } = useContext(AuthContext);
   const isBackendConnected = !!currentUser;
@@ -2884,6 +2907,16 @@ const DepositDetailModal = ({
                 )}
 
               <button
+                type="button"
+                onClick={toggleVoucherSide}
+                className="hidden lg:inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                title={voucherOnRight ? "Mover el voucher a la izquierda" : "Mover el voucher a la derecha"}
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5" />
+                Voucher {voucherOnRight ? "a la izquierda" : "a la derecha"}
+              </button>
+
+              <button
                 onClick={onClose}
                 className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-700"
               >
@@ -2937,7 +2970,7 @@ const DepositDetailModal = ({
                 tarjetas de abajo (historiales, corrección) quedaban
                 inaccesibles en vez de scrollear. */}
             <div className={`grid h-full grid-cols-1 lg:grid-rows-[minmax(0,1fr)] ${isCompactPresentation ? "gap-4 items-stretch lg:grid-cols-[minmax(0,1.08fr)_minmax(340px,0.92fr)]" : "gap-0 lg:grid-cols-9"}`}>
-              <div className={`space-y-5 lg:h-full lg:min-h-0 lg:overflow-y-auto ${isCompactPresentation ? "lg:col-span-3 lg:pr-2" : "lg:order-2 lg:col-span-4 px-5 py-5 md:px-7"}`}>
+              <div className={`space-y-5 lg:h-full lg:min-h-0 lg:overflow-y-auto ${isCompactPresentation ? "lg:col-span-3 lg:pr-2" : `${voucherOnRight ? "lg:order-1" : "lg:order-2"} lg:col-span-4 px-5 py-5 md:px-7`}`}>
                 <div
                   className={`relative w-full bg-white dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 border-l-4 ${getCardBorderColor(
                     "form",
@@ -3370,7 +3403,7 @@ const DepositDetailModal = ({
                   layoutClassName={
                     isCompactPresentation
                       ? "lg:col-span-6"
-                      : "lg:order-1 lg:col-span-5 bg-gray-50 dark:bg-zinc-900/60 border-b lg:border-b-0 lg:border-r border-gray-200 dark:border-zinc-700 p-5"
+                      : `${voucherOnRight ? "lg:order-2 lg:border-l" : "lg:order-1 lg:border-r"} lg:col-span-5 bg-gray-50 dark:bg-zinc-900/60 border-b lg:border-b-0 border-gray-200 dark:border-zinc-700 p-5`
                   }
                 />
             </div>

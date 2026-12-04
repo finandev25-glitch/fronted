@@ -197,12 +197,12 @@ const SidebarContent = ({
                         isCollapsed ? "justify-center" : ""
                       } ${
                         isActive
-                          ? "bg-blue-600 text-white shadow-sm"
+                          ? "relative bg-blue-50 text-blue-700 before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-blue-600 dark:bg-blue-900/30 dark:text-blue-300"
                           : "hover:bg-gray-100 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
                       }`}
                       title={isCollapsed ? item.label : undefined}
                     >
-                      <Icon size={15} className={isActive ? "text-white" : item.iconColor} />
+                      <Icon size={15} className={isActive ? "text-blue-600 dark:text-blue-300" : item.iconColor} />
                       {!isCollapsed && (
                         <span
                           className={isActive ? "font-semibold" : "font-normal"}
