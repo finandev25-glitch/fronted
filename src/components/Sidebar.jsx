@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { AuthContext } from "../contexts/AuthContext.jsx";
 import { useTheme } from "../contexts/ThemeContext.jsx";
+import { FONT_SCALES, getFontScale, setFontScale } from "../utils/fontScale.js";
 import {
   LayoutDashboard,
   Table,
@@ -38,6 +39,7 @@ const SidebarContent = ({
 }) => {
   const { currentUser, logout } = useContext(AuthContext);
   const { theme, toggleTheme } = useTheme();
+  const [fontScale, setFontScaleState] = React.useState(getFontScale);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -138,7 +140,7 @@ const SidebarContent = ({
 
   return (
     <div
-      className={`flex flex-col h-full bg-white border-r border-gray-200 dark:bg-gray-900 dark:border-gray-800 ${
+      className={`flex flex-col h-full w-full min-w-0 overflow-hidden bg-white border-r border-gray-200 dark:bg-gray-900 dark:border-gray-800 ${
         compactMode ? "text-[0.95rem]" : ""
       }`}
     >
@@ -260,6 +262,32 @@ const SidebarContent = ({
               </span>
             )}
           </button>
+          {/* Tamaño de letra: preferencia de cada usuario (este navegador). */}
+          <div
+            className={`mt-1 flex items-center gap-2 px-2 text-gray-500 dark:text-gray-400 ${isCollapsed ? "flex-col" : ""}`}
+          >
+            {!isCollapsed && <span className="text-sm font-medium">Letra</span>}
+            <div className={`flex items-center gap-0.5 rounded-lg bg-gray-100 p-0.5 dark:bg-gray-800 ${isCollapsed ? "flex-col" : "ml-auto"}`}>
+              {FONT_SCALES.map((s, i) => (
+                <button
+                  key={s.value}
+                  type="button"
+                  onClick={() => setFontScaleState(setFontScale(s.value))}
+                  title={s.title}
+                  aria-label={s.title}
+                  aria-pressed={fontScale === s.value}
+                  className={`flex h-7 w-7 items-center justify-center rounded-md font-semibold transition-colors ${
+                    fontScale === s.value
+                      ? "bg-white text-blue-700 shadow-sm dark:bg-gray-700 dark:text-blue-300"
+                      : "hover:text-gray-800 dark:hover:text-gray-200"
+                  }`}
+                  style={{ fontSize: `${11 + i * 3}px` }}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
         <div
           className={`flex items-center rounded-lg bg-gray-50 dark:bg-gray-800/50 ${
@@ -267,7 +295,7 @@ const SidebarContent = ({
           }`}
         >
           {!isCollapsed && (
-            <div className="flex items-center space-x-3 overflow-hidden">
+            <div className="flex min-w-0 items-center space-x-3 overflow-hidden">
               <div className="h-10 w-10 rounded-full bg-blue-200 dark:bg-blue-900/50 flex items-center justify-center text-blue-700 dark:text-blue-300 font-bold flex-shrink-0">
                 {String(currentUser?.nombre || "UD")
                   .split(" ")
@@ -277,8 +305,8 @@ const SidebarContent = ({
                   .join("")
                   .toUpperCase()}
               </div>
-              <div className="overflow-hidden">
-                <p className="font-semibold text-sm text-gray-800 dark:text-gray-200 whitespace-nowrap">
+              <div className="min-w-0 overflow-hidden">
+                <p className="truncate font-semibold text-sm text-gray-800 dark:text-gray-200" title={currentUser?.nombre || ""}>
                   {currentUser?.nombre || "Usuario"}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap capitalize">

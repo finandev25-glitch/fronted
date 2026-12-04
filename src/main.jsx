@@ -7,6 +7,7 @@ import AppProviders from "./app/AppProviders.jsx";
 import { BrowserRouter, HashRouter } from "react-router-dom";
 import { installMockApi } from "./mocks/mockServer.js";
 import { getUiMode } from "./utils/uiMode.js";
+import { applyFontScale, getFontScale } from "./utils/fontScale.js";
 
 function installExtensionApiBridge() {
   if (typeof window === "undefined") return;
@@ -44,6 +45,9 @@ window.addEventListener("unhandledrejection", (event) => {
     event.preventDefault();
   }
 });
+
+// Tamaño de letra elegido por el usuario (antes de pintar, sin parpadeo).
+applyFontScale(getFontScale());
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
